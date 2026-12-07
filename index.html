@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14243a">
+<title>KR Market · Team Schedule Calendar</title>
+<style>
+:root{
+  --navy:#14243a;--navy2:#203a5b;--ink:#172033;--muted:#69778c;
+  --line:#e3e9f1;--canvas:#f4f6f9;--work:#e5f6e9;--work-ink:#176b38;
+  --off:#ffe7e5;--off-ink:#b42318;
+  --training:#fff4cf;--training-ink:#8a5a00;
+  --nesting:#e9eaff;--nesting-ink:#4547a5;
+  --blue:#3267d6;--unknown:#f1f3f6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.page{max-width:1500px;margin:0 auto;padding:28px 24px 42px}
+.topline{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.13em;font-weight:850;color:var(--blue);margin-bottom:8px}
+h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;color:var(--navy);margin:0}
+.subtitle{margin-top:7px;color:var(--muted);font-size:14px}
+.month-control{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 5px 18px rgba(24,39,61,.05)}
+.month-label{min-width:185px;text-align:center;font-size:17px;font-weight:850;color:var(--navy);letter-spacing:.02em}
+.nav-btn{width:38px;height:38px;border:0;border-radius:11px;background:#f1f4f8;color:var(--navy);font-size:22px;line-height:1;cursor:pointer}
+.nav-btn:hover{background:#e4ebf6}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:7px}
+button.filter{border:1px solid #dce3ed;background:#fff;color:#526078;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:750;cursor:pointer}
+button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.legend{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+.swatch.work{background:#4caf70}.swatch.off{background:#e45a56}.swatch.training{background:#e5b84b}.swatch.nesting{background:#8889df}
+.calendar{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(24,39,61,.06);touch-action:pan-y}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.weekdays{background:#f8fafc;border-bottom:1px solid var(--line)}
+.weekday{text-align:center;padding:13px 5px;font-size:12px;font-weight:850;color:#667085}
+.weekday:first-child{color:#d04444}.weekday:last-child{color:#3267d6}
+.day{min-height:158px;padding:9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;min-width:0}
+.day:nth-child(7n){border-right:0}
+.day.empty{background:#fafbfd}
+.day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.day-number{font-size:14px;font-weight:900;color:var(--navy)}
+.day.sunday .day-number{color:#d04444}.day.saturday .day-number{color:#3267d6}
+.status-list{display:grid;gap:4px}
+.status{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 6px;border-radius:6px;font-size:10px;line-height:1.15;min-width:0}
+.status .name{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status .state{font-size:9px;font-weight:900;flex:0 0 auto}
+.status.work{background:var(--work);color:var(--work-ink)}
+.status.off{background:var(--off);color:var(--off-ink)}
+.status.training{background:var(--training);color:var(--training-ink)}
+.status.nesting{background:var(--nesting);color:var(--nesting-ink)}
+.status.hidden{display:none}
+.report-panel{
+ display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+ background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+ margin:0 0 14px;box-shadow:0 5px 18px rgba(24,39,61,.045)
+}
+.report-panel[hidden]{display:none}
+.report-copy{min-width:180px;flex:1}
+.report-kicker{font-size:10px;font-weight:900;letter-spacing:.12em;color:var(--blue);margin-bottom:5px}
+.report-name{font-size:18px;font-weight:850;color:var(--navy)}
+.report-meta{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.report-stats{display:flex;align-items:center;gap:20px}
+.report-stat strong{display:block;font-size:27px;line-height:1.1;color:var(--navy);letter-spacing:-.04em}
+.report-stat span{font-size:11px;color:var(--muted)}
+.report-note{font-size:11px;color:var(--muted);margin-top:5px}
+.download-btn{
+ border:0;border-radius:11px;background:var(--blue);color:#fff;padding:11px 16px;
+ font-size:12px;font-weight:850;cursor:pointer;white-space:nowrap
+}
+.download-btn:hover{background:#2455bb}
+.download-btn:disabled{background:#aab3c1;cursor:not-allowed}
+.bottomline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;line-height:1.5;margin-top:12px}
+@media(max-width:900px){
+ .day{min-height:145px;padding:6px}.status{padding:5px 4px;font-size:9px}.status .state{font-size:8px}
+}
+@media(max-width:650px){
+ .page{padding:18px 10px 30px}
+ .topline{display:block}
+ .month-control{margin-top:16px;width:100%;justify-content:space-between}
+ .month-label{min-width:0;flex:1;font-size:16px}
+ .toolbar{align-items:flex-start}
+ .legend{width:100%}
+ .calendar{overflow-x:auto}
+ .weekdays,.days{min-width:850px}
+ .day{min-height:140px}
+}
+/* Mobile calendar: keep the 7-column month view on screen and reveal
+   each day's full roster in a readable detail panel when tapped. */
+.mobile-markers{display:none}
+.mobile-day-detail{display:none}
+.mobile-day-detail[hidden]{display:none}
+.day[role="button"]{cursor:pointer}
+.day.is-selected{background:#f4f7ff;box-shadow:inset 0 0 0 2px #7da0ee}
+@media(max-width:650px){
+ .page{padding:16px 12px calc(28px + env(safe-area-inset-bottom))}
+ .topline{display:flex;flex-direction:column;align-items:stretch;gap:13px;margin-bottom:14px}
+ h1{font-size:25px;line-height:1.15;letter-spacing:-.045em}
+ .subtitle{font-size:13px;margin-top:6px}
+ .month-control{margin:0;width:100%;min-height:56px;justify-content:space-between;border-radius:15px;padding:7px}
+ .month-label{min-width:0;flex:1;font-size:15px}
+ .nav-btn{width:42px;height:42px;border-radius:12px;font-size:25px;touch-action:manipulation}
+ .toolbar{display:block;margin:12px 0 10px}
+ .filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:2px 1px 9px;margin:0 -1px 5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .filters::-webkit-scrollbar{display:none}
+ button.filter{flex:0 0 auto;min-height:39px;padding:8px 14px;font-size:12px;touch-action:manipulation}
+ .legend{width:100%;display:flex;flex-wrap:wrap;gap:8px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11px}
+ .legend span{gap:5px}
+ .swatch{width:9px;height:9px}
+ .report-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border-radius:15px;margin:0 0 12px}
+ .report-copy{grid-column:1/-1;min-width:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+ .report-kicker{font-size:9px;margin-bottom:4px}
+ .report-name{font-size:17px}
+ .report-note{font-size:10px;line-height:1.45;margin-top:5px}
+ .report-stats{display:contents}
+ .report-stat{background:#f7f9fc;border:1px solid #edf0f5;border-radius:11px;padding:10px 11px}
+ .report-stat strong{font-size:24px}
+ .report-stat span{font-size:10px}
+ .download-btn{grid-column:1/-1;width:100%;min-height:46px;border-radius:12px;font-size:13px;touch-action:manipulation}
+ .calendar{overflow:visible;border-radius:15px;box-shadow:0 5px 18px rgba(24,39,61,.055);touch-action:pan-y}
+ .weekdays,.days{min-width:0;width:100%;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .weekday{padding:10px 0;font-size:10px;letter-spacing:-.02em}
+ .day{min-height:clamp(70px,19vw,82px);padding:7px 2px 6px;display:flex;flex-direction:column;align-items:stretch;gap:7px;overflow:hidden}
+ .day:nth-child(7n){border-right:0}
+ .day-number{font-size:12px;line-height:1}
+ .day-head{justify-content:center;margin:0}
+ .status-list{display:none}
+ .mobile-markers{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;min-height:13px;padding:0 1px}
+ .mobile-dot{display:block;width:5px;height:5px;border-radius:50%;flex:0 0 5px}
+ .mobile-dot.work{background:#43a66a}
+ .mobile-dot.off{background:#e45a56}
+ .mobile-dot.training{background:#d8a632}
+ .mobile-dot.nesting{background:#7779d7}
+ .mobile-dot.hidden{display:none}
+ .day.is-selected{border-radius:5px;box-shadow:inset 0 0 0 2px #7197e8}
+ .mobile-day-detail{display:block;margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 5px 18px rgba(24,39,61,.045)}
+ .mobile-day-detail[hidden]{display:none}
+ .detail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+ .detail-date{font-size:16px;font-weight:850;color:var(--navy)}
+ .detail-summary{font-size:11px;color:var(--muted);margin-top:3px}
+ .detail-rows{display:grid;gap:7px}
+ .detail-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border-radius:11px;background:#f8fafc;min-height:46px}
+ .detail-identity{display:flex;align-items:baseline;gap:7px;min-width:0}
+ .detail-person{font-size:13px;font-weight:800;color:var(--ink)}
+ .detail-role{font-size:10px;color:var(--muted)}
+ .detail-status{flex:0 0 auto;border-radius:7px;padding:6px 8px;font-size:9px;font-weight:900}
+ .detail-status.work{background:var(--work);color:var(--work-ink)}
+ .detail-status.off{background:var(--off);color:var(--off-ink)}
+ .detail-status.training{background:var(--training);color:var(--training-ink)}
+ .detail-status.nesting{background:var(--nesting);color:var(--nesting-ink)}
+ .detail-empty{padding:14px 10px;text-align:center;color:var(--muted);font-size:12px;background:#f8fafc;border-radius:10px}
+ .bottomline{display:block;font-size:10px;line-height:1.55;margin-top:10px}
+ .bottomline span{display:block}
+ .bottomline span+span{margin-top:3px}
+}
+@media(max-width:360px){
+ .page{padding-left:9px;padding-right:9px}
+ .day{min-height:68px}
+ .mobile-markers{gap:2px}
+ .mobile-dot{width:4px;height:4px;flex-basis:4px}
+ .report-stat strong{font-size:22px}
+}
+@media print{
+ body{background:#fff}.page{max-width:none;padding:8px}
+ .month-control,.filters{display:none}
+ .calendar{box-shadow:none}
+ .day{min-height:140px}
+}
+
+/* Native-calendar inspired mobile layout */
+.month-mobile{display:none}
+@media(max-width:650px){
+ body{background:#fff;color:#222}
+ .page{padding:calc(10px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));max-width:100%;overflow:hidden}
+ .topline{padding:0 16px;margin:0 0 9px;gap:0}
+ .topline>div:first-child{display:none}
+ .month-control{border:0;box-shadow:none;background:#fff;padding:4px 0;min-height:54px;gap:5px}
+ .month-label{text-align:left;font-size:23px;letter-spacing:-.05em;color:#202124;flex:1;font-weight:850;order:-1}
+ .month-desktop{display:none}.month-mobile{display:inline}
+ .nav-btn{width:42px;height:42px;background:#f5f5f5;color:#222;border-radius:50%;font-weight:500}
+ .toolbar{margin:0 0 3px;padding:0 12px}
+ .filters{gap:6px;margin:0 -3px 3px;padding:4px 3px 6px}
+ button.filter{background:#f2f2f3;border-color:transparent;color:#26272a;border-radius:13px;min-height:39px;font-size:12px;padding:8px 12px}
+ button.filter.active{background:#fff;color:#202124;border:1.5px solid #d8dbdf;box-shadow:0 1px 3px #00000009}
+ .legend{background:none;border:0;border-radius:0;padding:4px 1px 8px;gap:11px;font-size:10px;color:#74777c}
+ .legend .swatch{width:8px;height:8px;border-radius:2px}
+ .calendar{border:0;border-radius:0;box-shadow:none;overflow:hidden}
+ .weekdays{background:#fff;border-bottom:1px solid #efeff1}
+ .weekday{font-size:11px;font-weight:500;color:#909297;padding:9px 0}
+ .weekday:first-child{color:#909297}.weekday:last-child{color:#909297}
+ .day{min-height:clamp(122px,34vw,168px);padding:5px 2px 7px;border-right:0;border-bottom:1px solid #ededf0;gap:5px;background:#fff}
+ .day.empty{background:#fff}
+ .day-head{min-height:22px;justify-content:center}
+ .day-number{font-size:13px;font-weight:500;color:#252525;display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px}
+ .day.sunday .day-number{color:#e34b45}.day.saturday .day-number{color:#315cf5}
+ .day.is-selected{background:#f4f4f5;box-shadow:none;border-radius:0}
+ .day.is-selected .day-number,.day.is-today .day-number{background:#262626;color:#fff;border-radius:50%;font-weight:750}
+ .mobile-markers{display:none!important}
+ .status-list{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .status{display:block;text-align:center;border-radius:3px;padding:3px 0;min-height:17px;font-size:clamp(8.5px,2.35vw,12px);line-height:1.12;font-weight:700;letter-spacing:-.035em;white-space:nowrap}
+ .status.hidden{display:none}
+ .status .name{display:block;overflow:visible;text-overflow:clip;font-weight:700}
+ .status .state{display:none}
+ .status.work{background:#e5f3e9;color:#287347}
+ .status.off{background:#fae7e7;color:#c84c46}
+ .status.training{background:#fff3d7;color:#92701a}
+ .status.nesting{background:#eceafa;color:#6256a4}
+ .report-panel{margin:4px 12px 10px;border-radius:14px;box-shadow:none}
+ .mobile-day-detail{margin:12px;border-radius:14px;box-shadow:none}
+ .bottomline{padding:0 14px;color:#909297}
+}
+@media(max-width:360px){
+ .page{padding-left:0;padding-right:0}
+ .day{min-height:119px;padding-left:1px;padding-right:1px}
+ .status{font-size:8.4px;letter-spacing:-.045em}
+ .month-label{font-size:21px}
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topline">
+    <div>
+      <h1>Team Schedule Calendar</h1>
+      <div class="subtitle">팀 전체 근무 및 휴무 일정</div>
+    </div>
+    <div class="month-control" aria-label="월 이동">
+      <button class="nav-btn" id="prev" aria-label="이전 달">‹</button>
+      <div class="month-label" id="monthLabel" aria-live="polite">DECEMBER 2026</div>
+      <button class="nav-btn" id="next" aria-label="다음 달">›</button>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="filters" id="filters">
+      <button class="filter active" data-filter="all">전체 팀원</button>
+    </div>
+    <div class="legend">
+      <span><i class="swatch work"></i> Work</span>
+      <span><i class="swatch training"></i> Training</span>
+      <span><i class="swatch nesting"></i> Nesting</span>
+      <span><i class="swatch off"></i> OFF</span>
+    </div>
+  </section>
+
+  <section class="report-panel" id="reportPanel" hidden aria-live="polite">
+    <div class="report-copy">
+      <div class="report-kicker">MONTHLY WORK REPORT</div>
+      <div class="report-name" id="reportName">Minjoo SUH</div>
+      <div class="report-note" id="reportNote"></div>
+    </div>
+    <div class="report-stats">
+      <div class="report-stat"><strong id="reportWorkdays">—</strong><span>한 달 근무일</span></div>
+      <div class="report-stat"><strong id="reportHours">—</strong><span>근무시간</span></div>
+    </div>
+    <button class="download-btn" id="downloadExcel" type="button">Excel 다운로드</button>
+  </section>
+
+  <section class="calendar" id="calendar" aria-label="팀 월간 달력">
+    <div class="weekdays">
+      <div class="weekday">SUN</div><div class="weekday">MON</div><div class="weekday">TUE</div>
+      <div class="weekday">WED</div><div class="weekday">THU</div><div class="weekday">FRI</div><div class="weekday">SAT</div>
+    </div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section class="mobile-day-detail" id="mobileDayDetail" hidden aria-live="polite">
+    <div class="detail-head">
+      <div>
+        <div class="detail-date" id="detailDate"></div>
+        <div class="detail-summary" id="detailSummary"></div>
+      </div>
+    </div>
+    <div class="detail-rows" id="detailRows"></div>
+  </section>
+
+  <div class="bottomline">
+    <span>※ 팀원 이름을 선택하면 해당 월의 근무일수와 Excel 보고서를 확인할 수 있습니다.</span>
+    <span>Work / Training / Nesting은 1일 8시간, OFF는 0시간으로 계산합니다.</span>
+  </div>
+</main>
+
+<script>
+const people=[
+ {name:"Minjoo SUH",short:"Minjoo",role:"BPOQA",email:"minjoo.suh@aithoth.com"},
+ {name:"Jisun YOO",short:"Jisun",role:"BPOQA",email:"ji-seon.yoo@aithoth.com"},
+ {name:"Yun-seon PAK",short:"Yun-seon",role:"Labeler",email:"yun-seon.pak@aithoth.com"},
+ {name:"Min-jeong KIM",short:"Min-jeong",role:"Labeler",email:"min-jeong.kim@aithoth.com"},
+ {name:"Yoon-joo KWAK",short:"Yoon-joo",role:"Labeler",email:"yoon-joo.kwak@aithoth.com"}
+];
+
+// November 2026 schedule transcribed from the supplied KR Market roster.
+// Training and Nesting are shown separately; monthly QA workdays count "Work" only.
+const novemberCommonOff=[1,7,8,14,15,21,22];
+const novemberTraining=[2,3,4,5,6,16,17,18,19,20];
+const novemberNesting=[9,10,11,12,13];
+const novemberLateStatus=[
+ {off:[26,27],work:[23,24,25,28,29,30]}, // Minjoo SUH
+ {off:[28,29],work:[23,24,25,26,27,30]}, // Jisun YOO
+ {off:[26,27],work:[23,24,25,28,29,30]}, // Yun-seon PAK
+ {off:[28,29],work:[23,24,25,26,27,30]}, // Min-jeong KIM
+ {off:[24,25],work:[23,26,27,28,29,30]}  // Yoon-joo KWAK
+];
+
+// Updated December 2026 roster supplied in the latest message.
+const decemberOff=[
+ [3,4,10,11,18,19,24,25,31],       // Minjoo SUH: 22 workdays
+ [1,6,12,13,17,20,26,27],          // Jisun YOO: 23 workdays
+ [3,5,10,11,17,18,24,25,31],       // Yun-seon PAK: 22 workdays
+ [4,6,12,13,19,20,26,27],         // Min-jeong KIM: 23 workdays
+ [1,2,8,9,15,16,22,23,28]          // Yoon-joo KWAK: 22 workdays
+];
+
+const monthLabel=document.getElementById("monthLabel");
+const filters=document.getElementById("filters");
+const daysEl=document.getElementById("days");
+const reportPanel=document.getElementById("reportPanel");
+const reportName=document.getElementById("reportName");
+const reportNote=document.getElementById("reportNote");
+const reportWorkdays=document.getElementById("reportWorkdays");
+const reportHours=document.getElementById("reportHours");
+const downloadButton=document.getElementById("downloadExcel");
+const mobileDayDetail=document.getElementById("mobileDayDetail");
+const detailDate=document.getElementById("detailDate");
+const detailSummary=document.getElementById("detailSummary");
+const detailRows=document.getElementById("detailRows");
+
+let viewYear=2026,viewMonth=11,activeFilter="all",selectedDate=null; // Start on December 2026.
+
+people.forEach((person,index)=>{
+ const btn=document.createElement("button");
+ btn.className="filter";btn.dataset.filter=String(index);btn.textContent=person.short;
+ btn.addEventListener("click",()=>setFilter(String(index)));
+ filters.appendChild(btn);
+});
+filters.querySelector('[data-filter="all"]').addEventListener("click",()=>setFilter("all"));
+downloadButton.addEventListener("click",downloadExcel);
+
+function monthTitle(year,month){
+ return new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric"}).format(new Date(year,month,1)).toUpperCase();
+}
+function statusFor(year,month,date,index){
+ if(year===2026&&month===10){
+  if(novemberCommonOff.includes(date))return "OFF";
+  if(novemberTraining.includes(date))return "Training";
+  if(novemberNesting.includes(date))return "Nesting";
+  const late=novemberLateStatus[index];
+  if(late.off.includes(date))return "OFF";
+  if(late.work.includes(date))return "Work";
+  return null;
+ }
+ if(year===2026&&month===11){
+  return decemberOff[index].includes(date)?"OFF":"Work";
+ }
+ return null; // Months without a supplied roster stay empty.
+}
+function statusClass(status){
+ if(status==="OFF")return "off";
+ if(status==="Training")return "training";
+ if(status==="Nesting")return "nesting";
+ return "work";
+}
+function getMonthlyStats(index){
+ const dayCount=new Date(viewYear,viewMonth+1,0).getDate();
+ const statuses=Array.from({length:dayCount},(_,i)=>statusFor(viewYear,viewMonth,i+1,index));
+ const hasSchedule=statuses.some(status=>status!==null);
+ return {
+  statuses,hasSchedule,
+  workdays:statuses.filter(status=>status!==null&&status!=="OFF").length,
+  qaWorkdays:statuses.filter(status=>status==="Work").length,
+  training:statuses.filter(status=>status==="Training").length,
+  nesting:statuses.filter(status=>status==="Nesting").length
+ };
+}
+function renderReport(){
+ if(activeFilter==="all"){
+  reportPanel.hidden=true;
+  return;
+ }
+ const index=Number(activeFilter);
+ const person=people[index];
+ const stats=getMonthlyStats(index);
+ reportPanel.hidden=false;
+ reportName.textContent=person.name;
+  if(!stats.hasSchedule){
+  reportWorkdays.textContent="—";
+  reportHours.textContent="—";
+  reportNote.textContent="이 달은 근무표가 등록되지 않아 보고서를 만들 수 없습니다.";
+  downloadButton.disabled=true;
+  return;
+ }
+ reportWorkdays.textContent=`${stats.workdays}일`;
+ reportHours.textContent=`${stats.workdays*8}h`;
+ const extras=[];
+ if(stats.training)extras.push(`Training ${stats.training}일`);
+ if(stats.nesting)extras.push(`Nesting ${stats.nesting}일`);
+ reportNote.textContent=extras.length
+  ? `QA Work ${stats.qaWorkdays}일 · ${extras.join(" · ")} · OFF 제외, 1일 8시간 기준`
+  : "Work 일정 기준 · OFF 제외 · 1일 8시간으로 계산";
+ downloadButton.disabled=false;
+}
+function render(){
+ monthLabel.innerHTML=`<span class="month-desktop">${monthTitle(viewYear,viewMonth)}</span><span class="month-mobile">${viewYear}년 ${viewMonth+1}월</span>`;
+ daysEl.innerHTML="";
+ const firstDay=new Date(viewYear,viewMonth,1).getDay();
+ const count=new Date(viewYear,viewMonth+1,0).getDate();
+
+ for(let i=0;i<firstDay;i++){
+  const blank=document.createElement("div");blank.className="day empty";daysEl.appendChild(blank);
+ }
+ for(let date=1;date<=count;date++){
+  const weekday=(firstDay+date-1)%7;
+  const cell=document.createElement("article");
+  cell.className="day"+(weekday===0?" sunday":"")+(weekday===6?" saturday":"");
+  const today=new Date(); if(today.getFullYear()===viewYear&&today.getMonth()===viewMonth&&today.getDate()===date)cell.classList.add("is-today");
+  const head=document.createElement("div");head.className="day-head";
+  head.innerHTML=`<span class="day-number">${date}</span>`;
+  cell.appendChild(head);
+  cell.setAttribute("role","button");
+  cell.setAttribute("tabindex","0");
+  cell.setAttribute("aria-label",`${viewMonth+1}월 ${date}일 근무 현황 보기`);
+  cell.addEventListener("click",()=>selectDate(date));
+  cell.addEventListener("keydown",event=>{
+   if(event.key==="Enter"||event.key===" "){event.preventDefault();selectDate(date);}
+  });
+
+  const daily=people.map((person,index)=>({
+   person,index,status:statusFor(viewYear,viewMonth,date,index)
+  })).filter(item=>item.status!==null);
+
+  // Mobile uses a compact row of colored dots; tapping a date opens the full roster.
+  const markers=document.createElement("div");markers.className="mobile-markers";
+  daily.forEach(({index,status})=>{
+   const dot=document.createElement("span");
+   dot.className=`mobile-dot ${statusClass(status)}`;
+   dot.dataset.person=String(index);
+   dot.setAttribute("aria-hidden","true");
+   markers.appendChild(dot);
+  });
+  cell.appendChild(markers);
+
+  // Desktop keeps the full list inside each date cell.
+  const list=document.createElement("div");list.className="status-list";
+  daily.sort((a,b)=>Number(a.status==="OFF")-Number(b.status==="OFF"));
+  daily.forEach(({person,index,status})=>{
+   const row=document.createElement("div");
+   row.className=`status ${statusClass(status)}`;
+   row.dataset.person=String(index);
+   row.title=`${person.name} · ${status}`;
+   row.setAttribute("aria-label",`${person.name}: ${status}`);
+   row.innerHTML=`<span class="name">${person.short}</span><span class="state">${status.toUpperCase()}</span>`;
+   list.appendChild(row);
+  });
+  cell.appendChild(list);
+  if(selectedDate===date)cell.classList.add("is-selected");
+  daysEl.appendChild(cell);
+ }
+ const used=firstDay+count;
+ const trailing=(7-used%7)%7;
+ for(let i=0;i<trailing;i++){
+  const blank=document.createElement("div");blank.className="day empty";daysEl.appendChild(blank);
+ }
+ setFilter(activeFilter);
+}
+function setFilter(value){
+ activeFilter=value;
+ filters.querySelectorAll("button").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter===value));
+ document.querySelectorAll(".status,.mobile-dot").forEach(row=>row.classList.toggle("hidden",value!=="all"&&row.dataset.person!==value));
+ renderReport();
+ if(selectedDate!==null)renderMobileDayDetail();
+}
+function selectDate(date){
+ selectedDate=date;
+ document.querySelectorAll(".day").forEach(cell=>cell.classList.remove("is-selected"));
+ const indexInGrid=new Date(viewYear,viewMonth,1).getDay()+date-1;
+ const selectedCell=daysEl.children[indexInGrid];
+ if(selectedCell)selectedCell.classList.add("is-selected");
+ renderMobileDayDetail();
+}
+function renderMobileDayDetail(){
+ if(selectedDate===null)return;
+ mobileDayDetail.hidden=false;
+ const dateObj=new Date(viewYear,viewMonth,selectedDate);
+ detailDate.textContent=new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"long"}).format(dateObj);
+ detailRows.innerHTML="";
+ let daily=people.map((person,index)=>({
+  person,index,status:statusFor(viewYear,viewMonth,selectedDate,index)
+ })).filter(item=>item.status!==null);
+ if(activeFilter!=="all")daily=daily.filter(item=>String(item.index)===activeFilter);
+ daily.sort((a,b)=>Number(a.status==="OFF")-Number(b.status==="OFF"));
+ if(!daily.length){
+  detailSummary.textContent="등록된 일정이 없습니다.";
+  const empty=document.createElement("div");
+  empty.className="detail-empty";
+  empty.textContent="이 날짜에는 등록된 근무 일정이 없어요.";
+  detailRows.appendChild(empty);
+  return;
+ }
+ const offCount=daily.filter(item=>item.status==="OFF").length;
+ const workCount=daily.length-offCount;
+ detailSummary.textContent=`근무 ${workCount}명 · 휴무 ${offCount}명`;
+ daily.forEach(({person,index,status})=>{
+  const row=document.createElement("div");
+  row.className="detail-row";
+  const name=document.createElement("span");name.className="detail-person";name.textContent=person.short;
+  const role=document.createElement("span");role.className="detail-role";role.textContent=person.role;
+  const identity=document.createElement("div");identity.className="detail-identity";
+  identity.append(name,role);
+  const badge=document.createElement("span");badge.className=`detail-status ${statusClass(status)}`;badge.textContent=status.toUpperCase();
+  row.append(identity,badge);detailRows.appendChild(row);
+ });
+}
+function moveMonth(delta){
+ viewMonth+=delta;
+ selectedDate=null;
+ mobileDayDetail.hidden=true;
+ if(viewMonth<0){viewMonth=11;viewYear--}
+ if(viewMonth>11){viewMonth=0;viewYear++}
+ render();
+}
+function xmlEscape(value){
+ return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+}
+function columnName(number){
+ let name="";
+ while(number>0){
+  const remainder=(number-1)%26;
+  name=String.fromCharCode(65+remainder)+name;
+  number=Math.floor((number-1)/26);
+ }
+ return name;
+}
+function crc32(bytes){
+ let crc=0xFFFFFFFF;
+ for(let i=0;i<bytes.length;i++){
+  crc^=bytes[i];
+  for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xEDB88320:0);
+ }
+ return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+ const encoder=new TextEncoder();
+ const localParts=[];const centralParts=[];let offset=0;
+ for(const file of files){
+  const name=encoder.encode(file.name);
+  const data=encoder.encode(file.content);
+  const crc=crc32(data);
+  const local=new Uint8Array(30+name.length+data.length);
+  const lv=new DataView(local.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);
+  lv.setUint16(8,0,true);lv.setUint16(10,0,true);lv.setUint16(12,0,true);
+  lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);
+  lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);
+  local.set(name,30);local.set(data,30+name.length);
+  localParts.push(local);
+
+  const central=new Uint8Array(46+name.length);
+  const cv=new DataView(central.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+  cv.setUint16(8,0,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0,true);
+  cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+  cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);
+  cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+  central.set(name,46);centralParts.push(central);
+  offset+=local.length;
+ }
+ const centralSize=centralParts.reduce((sum,part)=>sum+part.length,0);
+ const end=new Uint8Array(22);const ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+ ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+ ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+ return new Blob([...localParts,...centralParts,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function downloadExcel(){
+ if(activeFilter==="all")return;
+ const index=Number(activeFilter);
+ const person=people[index];
+ const stats=getMonthlyStats(index);
+ if(!stats.hasSchedule)return;
+
+ const monthNumber=viewMonth+1;
+ const dayCount=stats.statuses.length;
+ const lastCol=columnName(dayCount);
+ const totalLabelCol=columnName(dayCount-1);
+ const pad=value=>String(value).padStart(2,"0");
+ const monthText=`${monthNumber}월`;
+ const hours=stats.statuses.map(status=>status===null?null:(status==="OFF"?0:8));
+ const totalHours=hours.reduce((sum,value)=>sum+(value===null?0:value),0);
+ const filename=`${person.name.replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"")}_${viewYear}_${pad(monthNumber)}.xlsx`;
+
+ // Original Numbers template styles are embedded so the downloaded sheet keeps
+ // the same compact 31-column layout, borders, fonts, fills and row heights.
+ const styles=atob("PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8c3R5bGVTaGVldCB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3NwcmVhZHNoZWV0bWwvMjAwNi9tYWluIj48bnVtRm10cyBjb3VudD0iMSI+PG51bUZtdCBudW1GbXRJZD0iMTY0IiBmb3JtYXRDb2RlPSJHZW5lcmFsIi8+PC9udW1GbXRzPjxmb250cyBjb3VudD0iNiI+PGZvbnQ+PHN6IHZhbD0iMTAiLz48bmFtZSB2YWw9IkFyaWFsIi8+PGZhbWlseSB2YWw9IjIiLz48L2ZvbnQ+PGZvbnQ+PHN6IHZhbD0iMTAiLz48bmFtZSB2YWw9IkFyaWFsIi8+PGZhbWlseSB2YWw9IjAiLz48L2ZvbnQ+PGZvbnQ+PHN6IHZhbD0iMTAiLz48bmFtZSB2YWw9IkFyaWFsIi8+PGZhbWlseSB2YWw9IjAiLz48L2ZvbnQ+PGZvbnQ+PHN6IHZhbD0iMTAiLz48bmFtZSB2YWw9IkFyaWFsIi8+PGZhbWlseSB2YWw9IjAiLz48L2ZvbnQ+PGZvbnQ+PGIgdmFsPSJ0cnVlIi8+PHN6IHZhbD0iMTEiLz48Y29sb3IgcmdiPSJGRjAwMDAwMCIvPjxuYW1lIHZhbD0iTmFudW1Hb3RoaWNCb2xkIi8+PGZhbWlseSB2YWw9IjAiLz48L2ZvbnQ+PGZvbnQ+PHN6IHZhbD0iMTEiLz48Y29sb3IgcmdiPSJGRjAwMDAwMCIvPjxuYW1lIHZhbD0iQXJpYWwiLz48ZmFtaWx5IHZhbD0iMCIvPjwvZm9udD48L2ZvbnRzPjxmaWxscyBjb3VudD0iNCI+PGZpbGw+PHBhdHRlcm5GaWxsIHBhdHRlcm5UeXBlPSJub25lIi8+PC9maWxsPjxmaWxsPjxwYXR0ZXJuRmlsbCBwYXR0ZXJuVHlwZT0iZ3JheTEyNSIvPjwvZmlsbD48ZmlsbD48cGF0dGVybkZpbGwgcGF0dGVyblR5cGU9InNvbGlkIj48ZmdDb2xvciByZ2I9IkZGRkZGRkZGIi8+PGJnQ29sb3IgcmdiPSJGRkZGRkZDQyIvPjwvcGF0dGVybkZpbGw+PC9maWxsPjxmaWxsPjxwYXR0ZXJuRmlsbCBwYXR0ZXJuVHlwZT0ic29saWQiPjxmZ0NvbG9yIHJnYj0iRkZBNkE2QTYiLz48YmdDb2xvciByZ2I9IkZGQzBDMEMwIi8+PC9wYXR0ZXJuRmlsbD48L2ZpbGw+PC9maWxscz48Ym9yZGVycyBjb3VudD0iMTMiPjxib3JkZXIgZGlhZ29uYWxVcD0iZmFsc2UiIGRpYWdvbmFsRG93bj0iZmFsc2UiPjxsZWZ0Lz48cmlnaHQvPjx0b3AvPjxib3R0b20vPjxkaWFnb25hbC8+PC9ib3JkZXI+PGJvcmRlciBkaWFnb25hbFVwPSJmYWxzZSIgZGlhZ29uYWxEb3duPSJmYWxzZSI+PGxlZnQgc3R5bGU9Im1lZGl1bSIvPjxyaWdodC8+PHRvcCBzdHlsZT0ibWVkaXVtIi8+PGJvdHRvbSBzdHlsZT0ibWVkaXVtIi8+PGRpYWdvbmFsLz48L2JvcmRlcj48Ym9yZGVyIGRpYWdvbmFsVXA9ImZhbHNlIiBkaWFnb25hbERvd249ImZhbHNlIj48bGVmdC8+PHJpZ2h0Lz48dG9wIHN0eWxlPSJtZWRpdW0iLz48Ym90dG9tIHN0eWxlPSJtZWRpdW0iLz48ZGlhZ29uYWwvPjwvYm9yZGVyPjxib3JkZXIgZGlhZ29uYWxVcD0iZmFsc2UiIGRpYWdvbmFsRG93bj0iZmFsc2UiPjxsZWZ0Lz48cmlnaHQgc3R5bGU9Im1lZGl1bSIvPjx0b3Agc3R5bGU9Im1lZGl1bSIvPjxib3R0b20gc3R5bGU9Im1lZGl1bSIvPjxkaWFnb25hbC8+PC9ib3JkZXI+PGJvcmRlciBkaWFnb25hbFVwPSJmYWxzZSIgZGlhZ29uYWxEb3duPSJmYWxzZSI+PGxlZnQgc3R5bGU9Im1lZGl1bSIvPjxyaWdodCBzdHlsZT0idGhpbiIvPjx0b3Agc3R5bGU9Im1lZGl1bSIvPjxib3R0b20gc3R5bGU9Im1lZGl1bSIvPjxkaWFnb25hbC8+PC9ib3JkZXI+PGJvcmRlciBkaWFnb25hbFVwPSJmYWxzZSIgZGlhZ29uYWxEb3duPSJmYWxzZSI+PGxlZnQgc3R5bGU9InRoaW4iLz48cmlnaHQgc3R5bGU9InRoaW4iLz48dG9wIHN0eWxlPSJtZWRpdW0iLz48Ym90dG9tIHN0eWxlPSJtZWRpdW0iLz48ZGlhZ29uYWwvPjwvYm9yZGVyPjxib3JkZXIgZGlhZ29uYWxVcD0iZmFsc2UiIGRpYWdvbmFsRG93bj0iZmFsc2UiPjxsZWZ0IHN0eWxlPSJ0aGluIi8+PHJpZ2h0IHN0eWxlPSJtZWRpdW0iLz48dG9wIHN0eWxlPSJtZWRpdW0iLz48Ym90dG9tIHN0eWxlPSJtZWRpdW0iLz48ZGlhZ29uYWwvPjwvYm9yZGVyPjxib3JkZXIgZGlhZ29uYWxVcD0iZmFsc2UiIGRpYWdvbmFsRG93bj0iZmFsc2UiPjxsZWZ0IHN0eWxlPSJtZWRpdW0iLz48cmlnaHQgc3R5bGU9InRoaW4iPjxjb2xvciByZ2I9IkZGMUUyMjI4Ii8+PC9yaWdodD48dG9wIHN0eWxlPSJ0aGluIj48Y29sb3IgcmdiPSJGRjFFMjIyOCIvPjwvdG9wPjxib3R0b20gc3R5bGU9Im1lZGl1bSIvPjxkaWFnb25hbC8+PC9ib3JkZXI+PGJvcmRlciBkaWFnb25hbFVwPSJmYWxzZSIgZGlhZ29uYWxEb3duPSJmYWxzZSI+PGxlZnQgc3R5bGU9InRoaW4iPjxjb2xvciByZ2I9IkZGMUUyMjI4Ii8+PC9sZWZ0PjxyaWdodCBzdHlsZT0idGhpbiI+PGNvbG9yIHJnYj0iRkYxRTIyMjgiLz48L3JpZ2h0Pjx0b3Agc3R5bGU9InRoaW4iPjxjb2xvciByZ2I9IkZGMUUyMjI4Ii8+PC90b3A+PGJvdHRvbSBzdHlsZT0ibWVkaXVtIi8+PGRpYWdvbmFsLz48L2JvcmRlcj48Ym9yZGVyIGRpYWdvbmFsVXA9ImZhbHNlIiBkaWFnb25hbERvd249ImZhbHNlIj48bGVmdCBzdHlsZT0idGhpbiI+PGNvbG9yIHJnYj0iRkYxRTIyMjgiLz48L2xlZnQ+PHJpZ2h0IHN0eWxlPSJtZWRpdW0iLz48dG9wIHN0eWxlPSJtZWRpdW0iLz48Ym90dG9tIHN0eWxlPSJtZWRpdW0iLz48ZGlhZ29uYWwvPjwvYm9yZGVyPjxib3JkZXIgZGlhZ29uYWxVcD0iZmFsc2UiIGRpYWdvbmFsRG93bj0iZmFsc2UiPjxsZWZ0Lz48cmlnaHQvPjx0b3Agc3R5bGU9Im1lZGl1bSIvPjxib3R0b20vPjxkaWFnb25hbC8+PC9ib3JkZXI+PGJvcmRlciBkaWFnb25hbFVwPSJmYWxzZSIgZGlhZ29uYWxEb3duPSJmYWxzZSI+PGxlZnQvPjxyaWdodCBzdHlsZT0ibWVkaXVtIi8+PHRvcCBzdHlsZT0ibWVkaXVtIi8+PGJvdHRvbS8+PGRpYWdvbmFsLz48L2JvcmRlcj48Ym9yZGVyIGRpYWdvbmFsVXA9ImZhbHNlIiBkaWFnb25hbERvd249ImZhbHNlIj48bGVmdCBzdHlsZT0ibWVkaXVtIi8+PHJpZ2h0IHN0eWxlPSJtZWRpdW0iLz48dG9wIHN0eWxlPSJtZWRpdW0iLz48Ym90dG9tIHN0eWxlPSJtZWRpdW0iLz48ZGlhZ29uYWwvPjwvYm9yZGVyPjwvYm9yZGVycz48Y2VsbFN0eWxlWGZzIGNvdW50PSIyMCI+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iMCIgZmlsbElkPSIwIiBib3JkZXJJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0idHJ1ZSIgYXBwbHlBbGlnbm1lbnQ9InRydWUiIGFwcGx5UHJvdGVjdGlvbj0idHJ1ZSI+PGFsaWdubWVudCBob3Jpem9udGFsPSJnZW5lcmFsIiB2ZXJ0aWNhbD0iYm90dG9tIiB0ZXh0Um90YXRpb249IjAiIHdyYXBUZXh0PSJmYWxzZSIgaW5kZW50PSIwIiBzaHJpbmtUb0ZpdD0iZmFsc2UiLz48cHJvdGVjdGlvbiBsb2NrZWQ9InRydWUiIGhpZGRlbj0iZmFsc2UiLz48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIxIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIxIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIyIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIyIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iMCIgZm9udElkPSIwIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iNDMiIGZvbnRJZD0iMSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0iZmFsc2UiIGFwcGx5QWxpZ25tZW50PSJmYWxzZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PC94Zj48eGYgbnVtRm10SWQ9IjQxIiBmb250SWQ9IjEiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9ImZhbHNlIiBhcHBseUFsaWdubWVudD0iZmFsc2UiIGFwcGx5UHJvdGVjdGlvbj0iZmFsc2UiPjwveGY+PHhmIG51bUZtdElkPSI0NCIgZm9udElkPSIxIiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48L3hmPjx4ZiBudW1GbXRJZD0iNDIiIGZvbnRJZD0iMSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0iZmFsc2UiIGFwcGx5QWxpZ25tZW50PSJmYWxzZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PC94Zj48eGYgbnVtRm10SWQ9IjkiIGZvbnRJZD0iMSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0iZmFsc2UiIGFwcGx5QWxpZ25tZW50PSJmYWxzZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PC94Zj48L2NlbGxTdHlsZVhmcz48Y2VsbFhmcyBjb3VudD0iMTUiPjx4ZiBudW1GbXRJZD0iMTY0IiBmb250SWQ9IjAiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjAiIHhmSWQ9IjAiIGFwcGx5Rm9udD0iZmFsc2UiIGFwcGx5Qm9yZGVyPSJmYWxzZSIgYXBwbHlBbGlnbm1lbnQ9ImZhbHNlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJib3R0b20iIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNCIgZmlsbElkPSIwIiBib3JkZXJJZD0iMSIgeGZJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0idHJ1ZSIgYXBwbHlBbGlnbm1lbnQ9InRydWUiIGFwcGx5UHJvdGVjdGlvbj0iZmFsc2UiPjxhbGlnbm1lbnQgaG9yaXpvbnRhbD0iZ2VuZXJhbCIgdmVydGljYWw9ImNlbnRlciIgdGV4dFJvdGF0aW9uPSIwIiB3cmFwVGV4dD0iZmFsc2UiIGluZGVudD0iMCIgc2hyaW5rVG9GaXQ9ImZhbHNlIi8+PHByb3RlY3Rpb24gbG9ja2VkPSJ0cnVlIiBoaWRkZW49ImZhbHNlIi8+PC94Zj48eGYgbnVtRm10SWQ9IjE2NCIgZm9udElkPSI0IiBmaWxsSWQ9IjAiIGJvcmRlcklkPSIyIiB4ZklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJ0cnVlIiBhcHBseUFsaWdubWVudD0idHJ1ZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PGFsaWdubWVudCBob3Jpem9udGFsPSJnZW5lcmFsIiB2ZXJ0aWNhbD0iY2VudGVyIiB0ZXh0Um90YXRpb249IjAiIHdyYXBUZXh0PSJmYWxzZSIgaW5kZW50PSIwIiBzaHJpbmtUb0ZpdD0iZmFsc2UiLz48cHJvdGVjdGlvbiBsb2NrZWQ9InRydWUiIGhpZGRlbj0iZmFsc2UiLz48L3hmPjx4ZiBudW1GbXRJZD0iMTY0IiBmb250SWQ9IjQiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjMiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNCIgZmlsbElkPSIwIiBib3JkZXJJZD0iNCIgeGZJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0idHJ1ZSIgYXBwbHlBbGlnbm1lbnQ9InRydWUiIGFwcGx5UHJvdGVjdGlvbj0iZmFsc2UiPjxhbGlnbm1lbnQgaG9yaXpvbnRhbD0iZ2VuZXJhbCIgdmVydGljYWw9ImNlbnRlciIgdGV4dFJvdGF0aW9uPSIwIiB3cmFwVGV4dD0iZmFsc2UiIGluZGVudD0iMCIgc2hyaW5rVG9GaXQ9ImZhbHNlIi8+PHByb3RlY3Rpb24gbG9ja2VkPSJ0cnVlIiBoaWRkZW49ImZhbHNlIi8+PC94Zj48eGYgbnVtRm10SWQ9IjE2NCIgZm9udElkPSI0IiBmaWxsSWQ9IjAiIGJvcmRlcklkPSI1IiB4ZklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJ0cnVlIiBhcHBseUFsaWdubWVudD0idHJ1ZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PGFsaWdubWVudCBob3Jpem9udGFsPSJnZW5lcmFsIiB2ZXJ0aWNhbD0iY2VudGVyIiB0ZXh0Um90YXRpb249IjAiIHdyYXBUZXh0PSJmYWxzZSIgaW5kZW50PSIwIiBzaHJpbmtUb0ZpdD0iZmFsc2UiLz48cHJvdGVjdGlvbiBsb2NrZWQ9InRydWUiIGhpZGRlbj0iZmFsc2UiLz48L3hmPjx4ZiBudW1GbXRJZD0iMTY0IiBmb250SWQ9IjQiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjYiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIyIiBib3JkZXJJZD0iNyIgeGZJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0idHJ1ZSIgYXBwbHlBbGlnbm1lbnQ9InRydWUiIGFwcGx5UHJvdGVjdGlvbj0iZmFsc2UiPjxhbGlnbm1lbnQgaG9yaXpvbnRhbD0iZ2VuZXJhbCIgdmVydGljYWw9ImNlbnRlciIgdGV4dFJvdGF0aW9uPSIwIiB3cmFwVGV4dD0iZmFsc2UiIGluZGVudD0iMCIgc2hyaW5rVG9GaXQ9ImZhbHNlIi8+PHByb3RlY3Rpb24gbG9ja2VkPSJ0cnVlIiBoaWRkZW49ImZhbHNlIi8+PC94Zj48eGYgbnVtRm10SWQ9IjE2NCIgZm9udElkPSI1IiBmaWxsSWQ9IjIiIGJvcmRlcklkPSI4IiB4ZklkPSIwIiBhcHBseUZvbnQ9InRydWUiIGFwcGx5Qm9yZGVyPSJ0cnVlIiBhcHBseUFsaWdubWVudD0idHJ1ZSIgYXBwbHlQcm90ZWN0aW9uPSJmYWxzZSI+PGFsaWdubWVudCBob3Jpem9udGFsPSJnZW5lcmFsIiB2ZXJ0aWNhbD0iY2VudGVyIiB0ZXh0Um90YXRpb249IjAiIHdyYXBUZXh0PSJmYWxzZSIgaW5kZW50PSIwIiBzaHJpbmtUb0ZpdD0iZmFsc2UiLz48cHJvdGVjdGlvbiBsb2NrZWQ9InRydWUiIGhpZGRlbj0iZmFsc2UiLz48L3hmPjx4ZiBudW1GbXRJZD0iMTY0IiBmb250SWQ9IjUiIGZpbGxJZD0iMyIgYm9yZGVySWQ9IjkiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMTAiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMTEiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMTIiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMTIiIHhmSWQ9IjAiIGFwcGx5Rm9udD0idHJ1ZSIgYXBwbHlCb3JkZXI9InRydWUiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PHhmIG51bUZtdElkPSIxNjQiIGZvbnRJZD0iNSIgZmlsbElkPSIwIiBib3JkZXJJZD0iMCIgeGZJZD0iMCIgYXBwbHlGb250PSJ0cnVlIiBhcHBseUJvcmRlcj0iZmFsc2UiIGFwcGx5QWxpZ25tZW50PSJ0cnVlIiBhcHBseVByb3RlY3Rpb249ImZhbHNlIj48YWxpZ25tZW50IGhvcml6b250YWw9ImdlbmVyYWwiIHZlcnRpY2FsPSJjZW50ZXIiIHRleHRSb3RhdGlvbj0iMCIgd3JhcFRleHQ9ImZhbHNlIiBpbmRlbnQ9IjAiIHNocmlua1RvRml0PSJmYWxzZSIvPjxwcm90ZWN0aW9uIGxvY2tlZD0idHJ1ZSIgaGlkZGVuPSJmYWxzZSIvPjwveGY+PC9jZWxsWGZzPjxjZWxsU3R5bGVzIGNvdW50PSI2Ij48Y2VsbFN0eWxlIG5hbWU9Ik5vcm1hbCIgeGZJZD0iMCIgYnVpbHRpbklkPSIwIi8+PGNlbGxTdHlsZSBuYW1lPSJDb21tYSIgeGZJZD0iMTUiIGJ1aWx0aW5JZD0iMyIvPjxjZWxsU3R5bGUgbmFtZT0iQ29tbWEgWzBdIiB4ZklkPSIxNiIgYnVpbHRpbklkPSI2Ii8+PGNlbGxTdHlsZSBuYW1lPSJDdXJyZW5jeSIgeGZJZD0iMTciIGJ1aWx0aW5JZD0iNCIvPjxjZWxsU3R5bGUgbmFtZT0iQ3VycmVuY3kgWzBdIiB4ZklkPSIxOCIgYnVpbHRpbklkPSI3Ii8+PGNlbGxTdHlsZSBuYW1lPSJQZXJjZW50IiB4ZklkPSIxOSIgYnVpbHRpbklkPSI1Ii8+PC9jZWxsU3R5bGVzPjxjb2xvcnM+PGluZGV4ZWRDb2xvcnM+PHJnYkNvbG9yIHJnYj0iRkYwMDAwMDAiLz48cmdiQ29sb3IgcmdiPSJGRkZGRkZGRiIvPjxyZ2JDb2xvciByZ2I9IkZGRkYwMDAwIi8+PHJnYkNvbG9yIHJnYj0iRkYwMEZGMDAiLz48cmdiQ29sb3IgcmdiPSJGRjAwMDBGRiIvPjxyZ2JDb2xvciByZ2I9IkZGRkZGRjAwIi8+PHJnYkNvbG9yIHJnYj0iRkZGRjAwRkYiLz48cmdiQ29sb3IgcmdiPSJGRjAwRkZGRiIvPjxyZ2JDb2xvciByZ2I9IkZGODAwMDAwIi8+PHJnYkNvbG9yIHJnYj0iRkYwMDgwMDAiLz48cmdiQ29sb3IgcmdiPSJGRjAwMDA4MCIvPjxyZ2JDb2xvciByZ2I9IkZGODA4MDAwIi8+PHJnYkNvbG9yIHJnYj0iRkY4MDAwODAiLz48cmdiQ29sb3IgcmdiPSJGRjAwODA4MCIvPjxyZ2JDb2xvciByZ2I9IkZGQzBDMEMwIi8+PHJnYkNvbG9yIHJnYj0iRkY4MDgwODAiLz48cmdiQ29sb3IgcmdiPSJGRjk5OTlGRiIvPjxyZ2JDb2xvciByZ2I9IkZGOTkzMzY2Ii8+PHJnYkNvbG9yIHJnYj0iRkZGRkZGQ0MiLz48cmdiQ29sb3IgcmdiPSJGRkNDRkZGRiIvPjxyZ2JDb2xvciByZ2I9IkZGNjYwMDY2Ii8+PHJnYkNvbG9yIHJnYj0iRkZGRjgwODAiLz48cmdiQ29sb3IgcmdiPSJGRjAwNjZDQyIvPjxyZ2JDb2xvciByZ2I9IkZGQ0NDQ0ZGIi8+PHJnYkNvbG9yIHJnYj0iRkYwMDAwODAiLz48cmdiQ29sb3IgcmdiPSJGRkZGMDBGRiIvPjxyZ2JDb2xvciByZ2I9IkZGRkZGRjAwIi8+PHJnYkNvbG9yIHJnYj0iRkYwMEZGRkYiLz48cmdiQ29sb3IgcmdiPSJGRjgwMDA4MCIvPjxyZ2JDb2xvciByZ2I9IkZGODAwMDAwIi8+PHJnYkNvbG9yIHJnYj0iRkYwMDgwODAiLz48cmdiQ29sb3IgcmdiPSJGRjAwMDBGRiIvPjxyZ2JDb2xvciByZ2I9IkZGMDBDQ0ZGIi8+PHJnYkNvbG9yIHJnYj0iRkZDQ0ZGRkYiLz48cmdiQ29sb3IgcmdiPSJGRkNDRkZDQyIvPjxyZ2JDb2xvciByZ2I9IkZGRkZGRjk5Ii8+PHJnYkNvbG9yIHJnYj0iRkY5OUNDRkYiLz48cmdiQ29sb3IgcmdiPSJGRkZGOTlDQyIvPjxyZ2JDb2xvciByZ2I9IkZGQ0M5OUZGIi8+PHJnYkNvbG9yIHJnYj0iRkZGRkNDOTkiLz48cmdiQ29sb3IgcmdiPSJGRjMzNjZGRiIvPjxyZ2JDb2xvciByZ2I9IkZGMzNDQ0NDIi8+PHJnYkNvbG9yIHJnYj0iRkY5OUNDMDAiLz48cmdiQ29sb3IgcmdiPSJGRkZGQ0MwMCIvPjxyZ2JDb2xvciByZ2I9IkZGRkY5OTAwIi8+PHJnYkNvbG9yIHJnYj0iRkZGRjY2MDAiLz48cmdiQ29sb3IgcmdiPSJGRjY2NjY5OSIvPjxyZ2JDb2xvciByZ2I9IkZGQTZBNkE2Ii8+PHJnYkNvbG9yIHJnYj0iRkYwMDMzNjYiLz48cmdiQ29sb3IgcmdiPSJGRjMzOTk2NiIvPjxyZ2JDb2xvciByZ2I9IkZGMDAzMzAwIi8+PHJnYkNvbG9yIHJnYj0iRkYzMzMzMDAiLz48cmdiQ29sb3IgcmdiPSJGRjk5MzMwMCIvPjxyZ2JDb2xvciByZ2I9IkZGOTkzMzY2Ii8+PHJnYkNvbG9yIHJnYj0iRkYzMzMzOTkiLz48cmdiQ29sb3IgcmdiPSJGRjFFMjIyOCIvPjwvaW5kZXhlZENvbG9ycz48L2NvbG9ycz48L3N0eWxlU2hlZXQ+");
+
+ function cell(ref,style,body="",type=""){
+  return `<c r="${ref}" s="${style}"${type?` t="${type}"`:""}>${body}</c>`;
+ }
+ function col(n){return columnName(n);}
+ const rowAttrs=(row,height)=>`r="${row}" customFormat="false" ht="${height}" hidden="false" customHeight="true" outlineLevel="0" collapsed="false"`;
+
+ // Row 1: month label in A1, as in the uploaded Numbers file (no merged cells).
+ let row1Cells=cell("A1",1,"<v>0</v>","s");
+ for(let c=2;c<dayCount;c++)row1Cells+=cell(`${col(c)}1`,2);
+ row1Cells+=cell(`${lastCol}1`,3);
+ const row1=`<row ${rowAttrs(1,"25.35")}>${row1Cells}</row>`;
+
+ // Row 2: day numbers 1..last day of the selected month.
+ let row2Cells="";
+ for(let day=1;day<=dayCount;day++){
+  const style=day===1?4:(day===dayCount?6:5);
+  row2Cells+=cell(`${col(day)}2`,style,`<v>${day}</v>`,"n");
+ }
+ const row2=`<row ${rowAttrs(2,"25.35")}>${row2Cells}</row>`;
+
+ // Row 3: daily hours, matching the source template's 0 / 8 entries.
+ // OFF = 0 hours; Work, Training and Nesting = 8 hours; unassigned = blank.
+ let row3Cells="";
+ for(let day=1;day<=dayCount;day++){
+  const status=stats.statuses[day-1];
+  const style=day===1?7:(day===dayCount?9:8);
+  row3Cells+=status===null
+   ? cell(`${col(day)}3`,style)
+   : cell(`${col(day)}3`,style,`<v>${hours[day-1]}</v>`,"n");
+ }
+ const row3=`<row ${rowAttrs(3,"25.35")}>${row3Cells}</row>`;
+
+ // Row 4: "total" in the penultimate day column and SUM formula in the final column,
+ // exactly matching the placement in the provided Numbers template.
+ let row4Cells="";
+ for(let c=1;c<=dayCount;c++){
+  let style=10,body="",type="";
+  if(c===dayCount-2)style=11;
+  if(c===dayCount-1){style=12;body="<v>1</v>";type="s";}
+  if(c===dayCount){
+   style=13;
+   body=`<f aca="false">SUM(A3:${lastCol}3)</f><v>${totalHours}</v>`;
+   type="n";
+  }
+  row4Cells+=cell(`${col(c)}4`,style,body,type);
+ }
+ const row4=`<row ${rowAttrs(4,"25.35")}>${row4Cells}</row>`;
+
+ // Keep the same blank rows (5–12) and row heights from the uploaded template.
+ let blankRows="";
+ for(let r=5;r<=12;r++){
+  let blankCells="";
+  for(let c=1;c<=dayCount;c++)blankCells+=cell(`${col(c)}${r}`,14);
+  blankRows+=`<row ${rowAttrs(r,"20")}>${blankCells}</row>`;
+ }
+
+ const worksheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+ <sheetPr filterMode="false"><pageSetUpPr fitToPage="false"/></sheetPr>
+ <dimension ref="A1:${lastCol}12"/>
+ <sheetViews><sheetView showFormulas="false" showGridLines="true" showRowColHeaders="true" showZeros="true" rightToLeft="false" tabSelected="true" showOutlineSymbols="true" defaultGridColor="true" view="normal" topLeftCell="A1" colorId="64" zoomScale="100" zoomScaleNormal="100" zoomScalePageLayoutView="100" workbookViewId="0"><selection pane="topLeft" activeCell="A1" activeCellId="0" sqref="A1"/></sheetView></sheetViews>
+ <sheetFormatPr defaultColWidth="11.53515625" defaultRowHeight="12.8" customHeight="true" zeroHeight="false" outlineLevelRow="0" outlineLevelCol="0"/>
+ <cols><col collapsed="false" customWidth="true" hidden="false" outlineLevel="0" max="${dayCount}" min="1" style="0" width="5.22"/></cols>
+ <sheetData>${row1}${row2}${row3}${row4}${blankRows}</sheetData>
+ <printOptions headings="false" gridLines="false" gridLinesSet="true" horizontalCentered="false" verticalCentered="false"/>
+ <pageMargins left="0.7875" right="0.7875" top="1.05277777777778" bottom="1.05277777777778" header="0.7875" footer="0.7875"/>
+ <pageSetup paperSize="9" scale="100" fitToWidth="1" fitToHeight="1" pageOrder="downThenOver" orientation="portrait" blackAndWhite="false" draft="false" cellComments="none" firstPageNumber="1" useFirstPageNumber="true" horizontalDpi="300" verticalDpi="300" copies="1"/>
+ <headerFooter differentFirst="false" differentOddEven="false"><oddHeader>&amp;C&amp;&quot;Times New Roman,Regular&quot;&amp;12&amp;A</oddHeader><oddFooter>&amp;C&amp;&quot;Times New Roman,Regular&quot;&amp;12Page &amp;P</oddFooter></headerFooter>
+</worksheet>`;
+
+ const sharedStrings=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="2" uniqueCount="2">
+ <si><t xml:space="preserve">${xmlEscape(monthText)}</t></si>
+ <si><t xml:space="preserve">total</t></si>
+</sst>`;
+ const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+ <fileVersion appName="Calc"/>
+ <workbookPr backupFile="false" showObjects="all" dateCompatibility="false"/>
+ <workbookProtection/>
+ <bookViews><workbookView showHorizontalScroll="true" showVerticalScroll="true" showSheetTabs="true" xWindow="0" yWindow="0" windowWidth="16384" windowHeight="8192" tabRatio="500" firstSheet="0" activeTab="0"/></bookViews>
+ <sheets><sheet name="Sheet1_표" sheetId="1" state="visible" r:id="rId1"/></sheets>
+ <calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1" refMode="A1"/>
+</workbook>`;
+ const workbookRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+ <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+ <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
+</Relationships>`;
+ const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+ <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+ <Default Extension="xml" ContentType="application/xml"/>
+ <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+ <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+ <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+ <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+ <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+ <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+ const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+ <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+ <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`;
+ const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+ <dc:title>${xmlEscape(person.name)} · ${xmlEscape(monthText)} ${viewYear}</dc:title>
+ <dc:subject>${xmlEscape(person.role)} · ${xmlEscape(person.email)}</dc:subject>
+ <dc:creator>KR Market</dc:creator>
+</cp:coreProperties>`;
+ const app=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Numbers Template Export</Application></Properties>`;
+
+ const files=[
+  {name:"[Content_Types].xml",content:contentTypes},
+  {name:"_rels/.rels",content:rootRels},
+  {name:"xl/workbook.xml",content:workbook},
+  {name:"xl/_rels/workbook.xml.rels",content:workbookRels},
+  {name:"xl/worksheets/sheet1.xml",content:worksheet},
+  {name:"xl/styles.xml",content:styles},
+  {name:"xl/sharedStrings.xml",content:sharedStrings},
+  {name:"docProps/core.xml",content:core},
+  {name:"docProps/app.xml",content:app}
+ ];
+ const blob=zipStore(files);
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");link.href=url;link.download=filename;
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+document.getElementById("prev").addEventListener("click",()=>moveMonth(-1));
+document.getElementById("next").addEventListener("click",()=>moveMonth(1));
+
+const calendar=document.getElementById("calendar");
+let startX=0,startY=0;
+calendar.addEventListener("touchstart",e=>{
+ if(e.touches.length===1){startX=e.touches[0].clientX;startY=e.touches[0].clientY}
+},{passive:true});
+calendar.addEventListener("touchend",e=>{
+ if(!startX)return;
+ const dx=e.changedTouches[0].clientX-startX;
+ const dy=e.changedTouches[0].clientY-startY;
+ if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.25)moveMonth(dx<0?1:-1);
+ startX=0;startY=0;
+},{passive:true});
+let wheelLock=false;
+calendar.addEventListener("wheel",e=>{
+ if(Math.abs(e.deltaX)>45&&!wheelLock){
+  moveMonth(e.deltaX>0?1:-1);wheelLock=true;
+  setTimeout(()=>wheelLock=false,500);
+ }
+},{passive:true});
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")moveMonth(-1);
+ if(e.key==="ArrowRight")moveMonth(1);
+});
+render();
+</script>
+</body>
+</html>
