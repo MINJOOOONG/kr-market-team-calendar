@@ -315,15 +315,6 @@ const decemberOff=[
  [1,2,8,9,15,16,22,23,28]          // Yoon-joo KWAK: 22 workdays
 ];
 
-// January 2027 roster. Each person works 22 of 31 days.
-const januaryOff=[
- [1,7,8,14,15,21,22,28,29],        // Minjoo SUH
- [2,3,9,10,16,17,23,24,30],        // Jisun YOO
- [1,7,8,14,15,21,22,28,29],        // Yun-seon PAK
- [2,4,9,11,12,18,19,25,26],        // Min-jeong KIM
- [3,5,10,16,17,23,24,30,31]        // Yoon-joo KWAK
-];
-
 const monthLabel=document.getElementById("monthLabel");
 const filters=document.getElementById("filters");
 const daysEl=document.getElementById("days");
@@ -364,9 +355,6 @@ function statusFor(year,month,date,index){
  }
  if(year===2026&&month===11){
   return decemberOff[index].includes(date)?"OFF":"Work";
- }
- if(year===2027&&month===0){
-  return januaryOff[index].includes(date)?"OFF":"Work";
  }
  return null; // Months without a supplied roster stay empty.
 }
