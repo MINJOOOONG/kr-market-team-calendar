@@ -362,6 +362,12 @@ a.rotation-link:hover{background:#e8f0ff}
  .cleaning-view .holiday-tag{margin-top:2px}
 }
 
+
+/* On the compact month grid, show only teammates who are OFF. */
+@media(max-width:650px){
+ .legend span:nth-child(-n+3){display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -580,7 +586,7 @@ function render(){
 
   // Mobile shows every person's initials with the matching status color.
   const markers=document.createElement("div");markers.className="mobile-markers";
-  daily.forEach(({person,index,status})=>{
+  daily.filter(item=>item.status==="OFF").forEach(({person,index,status})=>{
    const chip=document.createElement("span");
    chip.className="mobile-dot mobile-chip "+statusClass(status);
    chip.dataset.person=String(index);
