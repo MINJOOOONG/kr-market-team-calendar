@@ -341,6 +341,27 @@ a.rotation-link:hover{background:#e8f0ff}
  .mobile-dot{max-width:22px;height:13px;font-size:6px}
 }
 
+
+/* Cleaning is a calendar filter category, separate from individual team filters. */
+.rotation-mobile-name{display:none}
+.cleaning-view .status-list,.cleaning-view .mobile-markers{display:none!important}
+.cleaning-view .rotation-tag{display:flex!important;max-width:100%;color:#2455bb}
+.cleaning-view .rotation-mobile-name{display:none}
+.cleaning-status{background:#e8f0ff;color:#2455bb}
+@media(max-width:650px){
+ .cleaning-view .day-head{flex-direction:column;justify-content:flex-start;align-items:center;gap:3px}
+ .cleaning-view .rotation-tag{
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;max-width:100%;gap:2px;margin-top:2px;
+  font-size:7px;line-height:1.1;letter-spacing:-.03em;
+ }
+ .cleaning-view .rotation-tag span{max-width:100%;overflow:visible;text-overflow:clip;white-space:nowrap}
+ .cleaning-view .rotation-full-name{display:none!important}
+ .cleaning-view .rotation-mobile-name{display:inline!important;font-size:8px;font-weight:900}
+ .cleaning-view .day{min-height:clamp(72px,18vw,88px)}
+ .cleaning-view .holiday-tag{margin-top:2px}
+}
+
 </style>
 </head>
 <body>
@@ -367,7 +388,7 @@ a.rotation-link:hover{background:#e8f0ff}
       <span><i class="swatch nesting"></i> Nesting</span>
       <span><i class="swatch off"></i> OFF</span>
       <span><i class="swatch holiday"></i> 공휴일</span>
-      <a class="rotation-link" href="rotation.html">청소</a>
+      <a class="rotation-link" href="rotation.html">청소 당번표</a>
     </div>
     <div class="mobile-key" aria-label="팀원 약칭">
       <span><b>MJ</b> Minjoo</span>
@@ -442,6 +463,12 @@ people.forEach((person,index)=>{
  filters.appendChild(btn);
 });
 filters.querySelector('[data-filter="all"]').addEventListener("click",()=>setFilter("all"));
+const cleaningFilter=document.createElement("button");
+cleaningFilter.className="filter";
+cleaningFilter.dataset.filter="cleaning";
+cleaningFilter.textContent="청소";
+cleaningFilter.addEventListener("click",()=>setFilter("cleaning"));
+filters.appendChild(cleaningFilter);
 downloadButton.addEventListener("click",downloadExcel);
 
 const mobileInitials=["MJ","JS","YS","MK","YK"];
@@ -467,7 +494,7 @@ function getMonthlyStats(index){
  };
 }
 function renderReport(){
- if(activeFilter==="all"){
+ if(activeFilter==="all"||activeFilter==="cleaning"){
   reportPanel.hidden=true;
   return;
  }
@@ -517,9 +544,12 @@ function render(){
    const tag=document.createElement("span");
    tag.className="rotation-tag";
    tag.title=`청소 ${rotation.round+1}: ${rotation.first} · ${rotation.second}`;
-   const firstName=document.createElement("span");firstName.textContent=rotation.first;
-   const secondName=document.createElement("span");secondName.textContent=rotation.second;
-   tag.append(firstName,secondName);
+   const firstName=document.createElement("span");firstName.className="rotation-full-name";firstName.textContent=rotation.first;
+   const secondName=document.createElement("span");secondName.className="rotation-full-name";secondName.textContent=rotation.second;
+   const shortNames={"남성분":"남성","Minjoo":"MJ","Jisun":"JS","Yun-seon":"YS","Min-jeong":"MK","Yoon-joo":"YK"};
+   const firstShort=document.createElement("span");firstShort.className="rotation-mobile-name";firstShort.textContent=shortNames[rotation.first]||rotation.first;
+   const secondShort=document.createElement("span");secondShort.className="rotation-mobile-name";secondShort.textContent=shortNames[rotation.second]||rotation.second;
+   tag.append(firstName,secondName,firstShort,secondShort);
    head.appendChild(tag);
   }
   cell.appendChild(head);
@@ -585,8 +615,10 @@ function render(){
 }
 function setFilter(value){
  activeFilter=value;
+ const cleaningMode=value==="cleaning";
  filters.querySelectorAll("button").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter===value));
- document.querySelectorAll(".status,.mobile-dot").forEach(row=>row.classList.toggle("hidden",value!=="all"&&row.dataset.person!==value));
+ document.querySelectorAll(".status,.mobile-dot").forEach(row=>row.classList.toggle("hidden",cleaningMode||(value!=="all"&&row.dataset.person!==value)));
+ document.querySelectorAll(".day").forEach(cell=>cell.classList.toggle("cleaning-view",cleaningMode));
  renderReport();
  if(selectedDate!==null)renderMobileDayDetail();
 }
@@ -607,6 +639,26 @@ function renderMobileDayDetail(){
  detailHoliday.hidden=!holiday;
  detailHoliday.textContent=holiday?`${holiday.type} · ${holiday.name}`:"";
  detailRows.innerHTML="";
+ if(activeFilter==="cleaning"){
+  const rotation=rotationPlan.byDate.get(rotationKey(viewYear,viewMonth,selectedDate));
+  if(!rotation){
+   detailSummary.textContent="이 날짜에는 배정된 청소 일정이 없습니다.";
+   const empty=document.createElement("div");empty.className="detail-empty";empty.textContent="청소 당번이 배정된 날짜에 표시됩니다.";
+   detailRows.appendChild(empty);
+   return;
+  }
+  detailSummary.textContent="청소 당번";
+  [rotation.first,rotation.second].forEach(name=>{
+   const row=document.createElement("div");row.className="detail-row";
+   const identity=document.createElement("div");identity.className="detail-identity";
+   const personName=document.createElement("span");personName.className="detail-person";personName.textContent=name;
+   const role=document.createElement("span");role.className="detail-role";role.textContent="청소 담당";
+   identity.append(personName,role);
+   const badge=document.createElement("span");badge.className="detail-status cleaning-status";badge.textContent="청소";
+   row.append(identity,badge);detailRows.appendChild(row);
+  });
+  return;
+ }
  let daily=people.map((person,index)=>({
   person,index,status:statusFor(viewYear,viewMonth,selectedDate,index)
  })).filter(item=>item.status!==null);
