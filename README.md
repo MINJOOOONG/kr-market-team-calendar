@@ -10,7 +10,10 @@ KR Market 팀의 월별 근무/휴무 일정을 한 화면에서 확인하고, �
 - OFF 인원은 날짜별 목록의 아래쪽에 표시
 - 모바일 화면에 최적화된 달력 UI
 - 팀원별 월간 근무일수 및 Excel 다운로드
-- 별도 빌드 도구나 패키지 설치 없이 정적 HTML로 실행
+- 법정공휴일은 개인별 Excel에서 날짜 숫자를 빨간색으로 표시하고 해당 날짜 칸에 "법정공휴일" 표기
+- 마크다운 일정표 붙여넣기로 월별 스케줄을 미리 확인하고 공유 일정에 반영
+- 공유 일정 데이터는 GitHub에 저장되어 모든 팀원이 같은 최신 일정을 확인
+- 별도 빌드 도구나 패키지 설치 없이 정적 HTML과 Vercel API로 실행
 
 ## 실행 방법
 
@@ -31,21 +34,30 @@ KR Market 팀의 월별 근무/휴무 일정을 한 화면에서 확인하고, �
 | Min-jeong KIM | Labeler | 23 |
 | Yoon-joo KWAK | Labeler | 22 |
 
-## 일정 수정 방법
+## 사이트에서 일정 업데이트
 
-`index.html` 안의 `decemberOff` 배열에서 사람별 OFF 날짜를 수정합니다.
+1. 달력 상단의 **일정 업데이트** 버튼을 누릅니다.
+2. 담당자가 보낸 마크다운 표 전체를 붙여넣고 **표 확인**을 누릅니다.
+3. 자동 분석된 연도·월, 팀원별 근무일/OFF 일수를 확인합니다.
+4. 관리자 업데이트 비밀번호를 입력하고 **사이트에 반영**을 누릅니다.
+5. 해당 월의 공유 일정이 GitHub에 저장되고, 모든 방문자의 달력에 자동 반영됩니다. 별도 Vercel 재배포는 필요하지 않습니다.
 
-배열의 순서는 다음과 같습니다.
+표에는 `Name`, `Email`, `Role`, 월의 모든 날짜 열, 팀원 5명의 행, `Total QAork` 근무일 합계가 있어야 합니다. 날짜별 상태는 `Work`, `OFF`, `Training`, `Nesting`을 지원하며 빈칸은 미배정으로 처리합니다. 날짜와 합계가 맞지 않으면 적용하지 않습니다.
 
-1. Minjoo SUH
-2. Jisun YOO
-3. Yun-seon PAK
-4. Min-jeong KIM
-5. Yoon-joo KWAK
+## 최초 1회 보안 설정
 
-예를 들어 첫 번째 배열의 `[3, 4, 10]`은 12월 3일, 4일, 10일이 OFF라는 뜻입니다. 해당 월의 근무일수는 달력 일수에서 OFF 날짜 수를 뺀 값으로 계산됩니다.
+일정 반영 API는 GitHub 저장소에 커밋하므로 GitHub 토큰을 브라우저 코드에 넣지 않고 Vercel 서버 환경변수에 보관합니다.
 
-일정을 변경한 뒤에는 달력 표시와 개인별 Excel 다운로드의 날짜/근무일수가 일치하는지 확인해 주세요.
+Vercel 프로젝트의 **Settings → Environment Variables**에 다음 두 변수를 Production 대상으로 등록한 뒤 재배포합니다.
+
+- `GITHUB_TOKEN`: `MINJOOOONG/kr-market-team-calendar` 저장소만 선택한 Fine-grained Personal Access Token. Repository permissions에서 **Contents: Read and write** 권한이 필요합니다.
+- `SCHEDULE_UPDATE_PASSWORD`: 일정 업데이트 창에서 입력할 관리자 비밀번호. 충분히 길고 추측하기 어려운 값을 사용합니다.
+
+이 설정은 최초 1회만 하면 됩니다. 토큰은 사이트 방문자에게 노출되지 않습니다.
+
+## 수동 일정 수정
+
+긴급한 코드 수정이 필요한 경우에만 `roster.js`의 기본 일정 배열을 수정합니다. 사이트에서 가져온 공유 일정은 `schedule-data.json`에 월별로 저장되며, 공유 일정이 기본 배열보다 우선 적용됩니다.
 
 ## Git 브랜치 협업 규칙
 
@@ -60,7 +72,7 @@ KR Market 팀의 월별 근무/휴무 일정을 한 화면에서 확인하고, �
 - HTML
 - CSS (반응형 모바일 레이아웃 포함)
 - Vanilla JavaScript
-- Excel 파일 생성 기능
+- Excel 파일 생성 기능 (법정공휴일 빨간 날짜/라벨)
 
 ## 배포
 
