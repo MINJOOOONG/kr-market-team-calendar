@@ -38,16 +38,74 @@ const januaryOff=[
 ];
 
 // Korean public holidays shown on the team calendar. These labels do not alter work/off assignments.
+// Shared schedules are saved to schedule-data.json when a pasted roster is applied.
+let scheduleOverrides={};
+
+// Korean statutory public holidays and substitute holidays for 2026–2027.
 const legalHolidays={
+ "2026-01-01":{name:"신정",type:"법정공휴일"},
+ "2026-02-16":{name:"설날 연휴",type:"법정공휴일"},
+ "2026-02-17":{name:"설날",type:"법정공휴일"},
+ "2026-02-18":{name:"설날 연휴",type:"법정공휴일"},
+ "2026-03-01":{name:"삼일절",type:"법정공휴일"},
+ "2026-03-02":{name:"삼일절 대체공휴일",type:"법정공휴일"},
+ "2026-05-01":{name:"노동절",type:"법정공휴일"},
+ "2026-05-05":{name:"어린이날",type:"법정공휴일"},
+ "2026-05-24":{name:"부처님오신날",type:"법정공휴일"},
+ "2026-05-25":{name:"부처님오신날 대체공휴일",type:"법정공휴일"},
+ "2026-06-03":{name:"전국동시지방선거",type:"법정공휴일"},
+ "2026-06-06":{name:"현충일",type:"법정공휴일"},
+ "2026-07-17":{name:"제헌절",type:"법정공휴일"},
+ "2026-08-15":{name:"광복절",type:"법정공휴일"},
+ "2026-08-17":{name:"광복절 대체공휴일",type:"법정공휴일"},
+ "2026-09-24":{name:"추석 연휴",type:"법정공휴일"},
+ "2026-09-25":{name:"추석",type:"법정공휴일"},
+ "2026-09-26":{name:"추석 연휴",type:"법정공휴일"},
+ "2026-10-03":{name:"개천절",type:"법정공휴일"},
+ "2026-10-05":{name:"개천절 대체공휴일",type:"법정공휴일"},
+ "2026-10-09":{name:"한글날",type:"법정공휴일"},
  "2026-12-25":{name:"성탄절",type:"법정공휴일"},
- "2027-01-01":{name:"신정",type:"법정공휴일"}
+ "2027-01-01":{name:"신정",type:"법정공휴일"},
+ "2027-02-06":{name:"설날 연휴",type:"법정공휴일"},
+ "2027-02-07":{name:"설날",type:"법정공휴일"},
+ "2027-02-08":{name:"설날 연휴",type:"법정공휴일"},
+ "2027-02-09":{name:"설날 대체공휴일",type:"법정공휴일"},
+ "2027-03-01":{name:"삼일절",type:"법정공휴일"},
+ "2027-05-01":{name:"노동절",type:"법정공휴일"},
+ "2027-05-03":{name:"노동절 대체공휴일",type:"법정공휴일"},
+ "2027-05-05":{name:"어린이날",type:"법정공휴일"},
+ "2027-05-13":{name:"부처님오신날",type:"법정공휴일"},
+ "2027-06-06":{name:"현충일",type:"법정공휴일"},
+ "2027-07-17":{name:"제헌절",type:"법정공휴일"},
+ "2027-07-19":{name:"제헌절 대체공휴일",type:"법정공휴일"},
+ "2027-08-15":{name:"광복절",type:"법정공휴일"},
+ "2027-08-16":{name:"광복절 대체공휴일",type:"법정공휴일"},
+ "2027-09-14":{name:"추석 연휴",type:"법정공휴일"},
+ "2027-09-15":{name:"추석",type:"법정공휴일"},
+ "2027-09-16":{name:"추석 연휴",type:"법정공휴일"},
+ "2027-10-03":{name:"개천절",type:"법정공휴일"},
+ "2027-10-04":{name:"개천절 대체공휴일",type:"법정공휴일"},
+ "2027-10-09":{name:"한글날",type:"법정공휴일"},
+ "2027-10-11":{name:"한글날 대체공휴일",type:"법정공휴일"},
+ "2027-12-25":{name:"성탄절",type:"법정공휴일"},
+ "2027-12-27":{name:"성탄절 대체공휴일",type:"법정공휴일"}
+};
+const fixedHolidayNames={
+ "01-01":"신정","05-01":"노동절","05-05":"어린이날","06-06":"현충일",
+ "07-17":"제헌절","08-15":"광복절","10-03":"개천절","10-09":"한글날","12-25":"성탄절"
 };
 function holidayFor(year,month,date){
  const monthText=String(month+1).padStart(2,"0");
  const dayText=String(date).padStart(2,"0");
- return legalHolidays[`${year}-${monthText}-${dayText}`]||null;
-};
+ const key=\${year}-\${monthText}-\${dayText};
+ if(legalHolidays[key])return legalHolidays[key];
+ const fixedName=fixedHolidayNames[\${monthText}-\${dayText}];
+ return year>=2026&&fixedName?{name:fixedName,type:"법정공휴일"}:null;
+}
 function statusFor(year,month,date,index){
+ const sharedMonth=scheduleOverrides[\${year}-\${String(month+1).padStart(2,"0")}];
+ const sharedStatuses=sharedMonth&&sharedMonth.members&&sharedMonth.members[index]&&sharedMonth.members[index].statuses;
+ if(Array.isArray(sharedStatuses))return sharedStatuses[date-1]??null;
  if(year===2026&&month===10){
   if(novemberCommonOff.includes(date))return "OFF";
   if(novemberTraining.includes(date))return "Training";
@@ -116,4 +174,4 @@ function buildRotationPlan(){
  }
  return {byDate,placed};
 }
-const rotationPlan=buildRotationPlan();
+let rotationPlan=buildRotationPlan();
