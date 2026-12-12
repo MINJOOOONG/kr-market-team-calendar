@@ -37,6 +37,16 @@ const januaryOff=[
  [3,5,10,16,17,23,24,30,31]        // Yoon-joo KWAK
 ];
 
+// Korean public holidays shown on the team calendar. These labels do not alter work/off assignments.
+const legalHolidays={
+ "2026-12-25":{name:"성탄절",type:"법정공휴일"},
+ "2027-01-01":{name:"신정",type:"법정공휴일"}
+};
+function holidayFor(year,month,date){
+ const monthText=String(month+1).padStart(2,"0");
+ const dayText=String(date).padStart(2,"0");
+ return legalHolidays[`${year}-${monthText}-${dayText}`]||null;
+};
 function statusFor(year,month,date,index){
  if(year===2026&&month===10){
   if(novemberCommonOff.includes(date))return "OFF";
