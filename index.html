@@ -218,15 +218,12 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
  .status{font-size:8.4px;letter-spacing:-.045em}
  .month-label{font-size:21px}
 }
-a.rotation-link{border:1px solid #d5e2f8;background:#f7faff;color:#2455bb;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}
-a.rotation-link:hover{background:#e8f0ff}
 .day-number{flex:0 0 auto}
 .rotation-tag{display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:72%;min-width:0;color:#2455bb;font-size:8px;font-weight:800;line-height:1.05;letter-spacing:-.045em}
 .rotation-tag span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:650px){
  .day.has-rotation .day-head{justify-content:space-between;align-items:center;padding:0 1px}
  .rotation-tag{font-size:7px;max-width:58%}
- a.rotation-link{min-height:39px;display:inline-flex;align-items:center}
 }
 
 
@@ -314,21 +311,7 @@ a.rotation-link:hover{background:#e8f0ff}
 
 
 /* Mobile at-a-glance roster: initials + status colors in every date cell. */
-.mobile-key{display:none}
 @media(max-width:650px){
- .mobile-key{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:6px 8px;padding:2px 0 10px;color:#626b78;font-size:10px;line-height:1.2
- }
- .mobile-key span{
-  display:flex;align-items:center;gap:8px;min-width:0;min-height:34px;
-  padding:6px 9px;background:#fff;border:1px solid var(--line);
-  border-radius:10px;white-space:nowrap
- }
- .mobile-key b{
-  display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;
-  height:23px;border-radius:7px;background:#edf1f8;color:#25364d;font-size:9px
- }
  .day{min-height:clamp(74px,13vw,94px)}
  .mobile-markers{
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -404,14 +387,6 @@ a.rotation-link:hover{background:#e8f0ff}
       <span><i class="swatch nesting"></i> Nesting</span>
       <span><i class="swatch off"></i> OFF</span>
       <span><i class="swatch holiday"></i> 공휴일</span>
-      <a class="rotation-link" href="rotation.html">청소 당번표</a>
-    </div>
-    <div class="mobile-key" aria-label="팀원 약칭">
-      <span><b>MJ</b> Minjoo</span>
-      <span><b>JS</b> Jisun</span>
-      <span><b>YS</b> Yun-seon</span>
-      <span><b>MK</b> Min-jeong</span>
-      <span><b>YK</b> Yoon-joo</span>
     </div>
   </section>
 
