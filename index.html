@@ -294,6 +294,84 @@ a.rotation-link:hover{background:#e8f0ff}
  .holiday-tag{font-size:6.5px}
 }
 
+
+/* Mobile roster-first layout: show every team member's name and status. */
+.day-weekday{display:none}
+@media(max-width:650px){
+ .weekdays{display:none!important}
+ .days{
+  display:flex!important;flex-direction:column;gap:0;
+  min-width:0;width:100%;
+ }
+ .day.empty{display:none!important}
+ .day{
+  display:grid;grid-template-columns:54px minmax(0,1fr);
+  align-items:start;gap:9px;
+  width:100%;min-height:0;height:auto;
+  padding:9px 10px;border-right:0;border-bottom:1px solid #eceef1;
+  overflow:visible;background:#fff;
+ }
+ .day-head{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:3px;margin:0;min-height:0;padding:0;
+ }
+ .day-number{
+  display:flex;align-items:center;justify-content:center;
+  width:28px;height:28px;font-size:14px;line-height:1;font-weight:850;
+ }
+ .day-weekday{display:block;font-size:10px;line-height:1.1;color:#777b83}
+ .day.sunday .day-weekday{color:#d04444}
+ .day.saturday .day-weekday{color:#3267d6}
+ .day.has-rotation .day-head{justify-content:flex-start}
+ .rotation-tag{display:none!important}
+ .holiday-tag{
+  display:flex;justify-content:center;align-self:stretch;
+  width:100%;max-width:100%;margin:2px 0 0;padding:3px 2px;
+  border-radius:5px;font-size:7px;line-height:1.15;
+ }
+ .holiday-full{display:none}
+ .holiday-short{display:inline}
+ .day.is-holiday{background:#fffafa}
+ .day.is-holiday .day-number{
+  background:#fff0ef;color:#b42318;border-radius:50%;font-weight:900;
+ }
+ .day.is-selected{
+  background:#f4f7ff;border-radius:0;
+  box-shadow:inset 3px 0 #7197e8;
+ }
+ .status-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;gap:5px;min-width:0;width:100%;
+ }
+ .status{
+  display:flex!important;align-items:center;justify-content:space-between;
+  gap:4px;min-width:0;min-height:29px;
+  padding:5px 7px;border-radius:7px;
+  font-size:10px;line-height:1.1;
+ }
+ .status .name{
+  min-width:0;flex:1;
+  font-size:10px;font-weight:800;
+  white-space:nowrap;overflow:visible;text-overflow:clip;
+ }
+ .status .state{
+  flex:0 0 auto;font-size:8px;font-weight:900;
+  letter-spacing:-.025em;white-space:nowrap;
+ }
+ .status.hidden{display:none!important}
+ .mobile-markers,.mobile-summary{display:none!important}
+ .mobile-day-detail{display:none!important}
+}
+@media(max-width:360px){
+ .day{grid-template-columns:48px minmax(0,1fr);gap:7px;padding:8px 7px}
+ .status-list{gap:4px}
+ .status{min-height:27px;padding:4px 5px;gap:3px}
+ .status .name{font-size:9px}
+ .status .state{font-size:7.5px}
+ .day-weekday{font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -455,7 +533,7 @@ function render(){
   if(holiday)cell.classList.add("is-holiday");
   const today=new Date(); if(today.getFullYear()===viewYear&&today.getMonth()===viewMonth&&today.getDate()===date)cell.classList.add("is-today");
   const head=document.createElement("div");head.className="day-head";
-  head.innerHTML=`<span class="day-number">${date}</span>`;
+  head.innerHTML=`<span class="day-number">${date}</span><span class="day-weekday">${new Intl.DateTimeFormat("ko-KR",{weekday:"short"}).format(new Date(viewYear,viewMonth,date))}</span>`;
   const rotation=rotationPlan.byDate.get(rotationKey(viewYear,viewMonth,date));
   if(rotation){
    cell.classList.add("has-rotation");
@@ -476,7 +554,7 @@ function render(){
    const shortLabel=document.createElement("span");shortLabel.className="holiday-short";
    shortLabel.textContent="공휴일";
    holidayTag.append(fullLabel,shortLabel);
-   cell.appendChild(holidayTag);
+   head.appendChild(holidayTag);
   }
   cell.setAttribute("role","button");
   cell.setAttribute("tabindex","0");
