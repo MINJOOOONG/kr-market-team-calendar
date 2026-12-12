@@ -229,6 +229,71 @@ a.rotation-link:hover{background:#e8f0ff}
  a.rotation-link{min-height:39px;display:inline-flex;align-items:center}
 }
 
+
+/* Mobile readability and public-holiday indicators */
+.holiday-tag{
+ display:inline-flex;align-items:center;align-self:flex-start;
+ margin:0 0 6px;padding:3px 7px;border-radius:6px;
+ background:#fff0ef;color:#b42318;font-size:9px;font-weight:850;line-height:1.2;
+}
+.holiday-short{display:none}
+.day.is-holiday{background:#fffafa}
+.day.is-holiday .day-number{color:#b42318}
+.swatch.holiday{background:#d94841}
+.detail-holiday{
+ display:inline-flex;align-items:center;margin-top:7px;
+ border-radius:8px;padding:6px 9px;background:#fff0ef;color:#b42318;
+ font-size:12px;font-weight:850;line-height:1.25;
+}
+.detail-holiday[hidden]{display:none}
+@media(max-width:650px){
+ .topline>div:first-child{display:block;padding:0 16px}
+ .topline>div:first-child h1{font-size:17px;line-height:1.2;letter-spacing:-.035em}
+ .topline>div:first-child .subtitle{font-size:11px;margin-top:3px}
+ .day{
+  min-height:84px;padding:6px 1px 7px;gap:4px;
+  display:flex;flex-direction:column;align-items:stretch;
+ }
+ .day-head{min-height:22px;justify-content:center}
+ .day-number{font-size:13px;width:24px;height:24px}
+ .day.has-rotation .day-head{justify-content:center}
+ .rotation-tag{display:none}
+ .status-list{display:none!important}
+ .mobile-markers{display:none!important}
+ .mobile-summary{
+  display:grid;gap:2px;text-align:center;
+  font-size:8.5px;line-height:1.15;font-weight:800;
+ }
+ .mobile-summary-work{color:#287347}
+ .mobile-summary-off{color:#c84c46}
+ .holiday-tag{
+  display:flex;justify-content:center;align-self:stretch;
+  width:100%;max-width:100%;margin:0;padding:2px 1px;
+  border-radius:4px;font-size:7px;line-height:1.15;
+ }
+ .holiday-full{display:none}
+ .holiday-short{display:inline}
+ .day.is-holiday{background:#fffafa}
+ .day.is-holiday .day-number{
+  background:#fff0ef;color:#b42318;border-radius:50%;font-weight:900;
+ }
+ .detail-holiday{margin-top:7px;font-size:12px;padding:7px 10px}
+ .detail-head{align-items:flex-start}
+ .detail-date{font-size:18px;line-height:1.3}
+ .detail-summary{font-size:12px;line-height:1.45;margin-top:5px}
+ .detail-rows{gap:8px}
+ .detail-row{min-height:52px;padding:12px 13px}
+ .detail-person{font-size:14px}
+ .detail-role{font-size:11px}
+ .detail-status{font-size:11px;padding:7px 10px}
+ .legend{gap:8px 10px}
+}
+@media(max-width:360px){
+ .day{min-height:80px}
+ .mobile-summary{font-size:7.8px}
+ .holiday-tag{font-size:6.5px}
+}
+
 </style>
 </head>
 <body>
@@ -254,6 +319,7 @@ a.rotation-link:hover{background:#e8f0ff}
       <span><i class="swatch training"></i> Training</span>
       <span><i class="swatch nesting"></i> Nesting</span>
       <span><i class="swatch off"></i> OFF</span>
+      <span><i class="swatch holiday"></i> 공휴일</span>
       <a class="rotation-link" href="rotation.html">청소</a>
     </div>
   </section>
@@ -283,6 +349,7 @@ a.rotation-link:hover{background:#e8f0ff}
     <div class="detail-head">
       <div>
         <div class="detail-date" id="detailDate"></div>
+        <div class="detail-holiday" id="detailHoliday" hidden></div>
         <div class="detail-summary" id="detailSummary"></div>
       </div>
     </div>
@@ -308,6 +375,7 @@ const reportHours=document.getElementById("reportHours");
 const downloadButton=document.getElementById("downloadExcel");
 const mobileDayDetail=document.getElementById("mobileDayDetail");
 const detailDate=document.getElementById("detailDate");
+const detailHoliday=document.getElementById("detailHoliday");
 const detailSummary=document.getElementById("detailSummary");
 const detailRows=document.getElementById("detailRows");
 
@@ -383,6 +451,8 @@ function render(){
   const weekday=(firstDay+date-1)%7;
   const cell=document.createElement("article");
   cell.className="day"+(weekday===0?" sunday":"")+(weekday===6?" saturday":"");
+  const holiday=holidayFor(viewYear,viewMonth,date);
+  if(holiday)cell.classList.add("is-holiday");
   const today=new Date(); if(today.getFullYear()===viewYear&&today.getMonth()===viewMonth&&today.getDate()===date)cell.classList.add("is-today");
   const head=document.createElement("div");head.className="day-head";
   head.innerHTML=`<span class="day-number">${date}</span>`;
@@ -398,11 +468,22 @@ function render(){
    head.appendChild(tag);
   }
   cell.appendChild(head);
+  if(holiday){
+   const holidayTag=document.createElement("div");
+   holidayTag.className="holiday-tag";
+   const fullLabel=document.createElement("span");fullLabel.className="holiday-full";
+   fullLabel.textContent=`${holiday.type} · ${holiday.name}`;
+   const shortLabel=document.createElement("span");shortLabel.className="holiday-short";
+   shortLabel.textContent="공휴일";
+   holidayTag.append(fullLabel,shortLabel);
+   cell.appendChild(holidayTag);
+  }
   cell.setAttribute("role","button");
   cell.setAttribute("tabindex","0");
-  cell.setAttribute("aria-label",rotation
-   ? `${viewMonth+1}월 ${date}일 근무 현황 보기, 청소 ${rotation.first} ${rotation.second}`
-   : `${viewMonth+1}월 ${date}일 근무 현황 보기`);
+  const ariaParts=[`${viewMonth+1}월 ${date}일 근무 현황 보기`];
+  if(holiday)ariaParts.push(`${holiday.type} ${holiday.name}`);
+  if(rotation)ariaParts.push(`청소 ${rotation.first} ${rotation.second}`);
+  cell.setAttribute("aria-label",ariaParts.join(", "));
   cell.addEventListener("click",()=>selectDate(date));
   cell.addEventListener("keydown",event=>{
    if(event.key==="Enter"||event.key===" "){event.preventDefault();selectDate(date);}
@@ -422,6 +503,17 @@ function render(){
    markers.appendChild(dot);
   });
   cell.appendChild(markers);
+
+  // Mobile summary stays readable in the narrow seven-column grid.
+  if(daily.length){
+   const workCount=daily.filter(item=>item.status!=="OFF").length;
+   const offCount=daily.filter(item=>item.status==="OFF").length;
+   const summary=document.createElement("div");summary.className="mobile-summary";
+   const workLabel=document.createElement("span");workLabel.className="mobile-summary-work";workLabel.textContent=`근무 ${workCount}`;
+   const offLabel=document.createElement("span");offLabel.className="mobile-summary-off";offLabel.textContent=`휴무 ${offCount}`;
+   summary.append(workLabel,offLabel);
+   cell.appendChild(summary);
+  }
 
   // Desktop keeps the full list inside each date cell.
   const list=document.createElement("div");list.className="status-list";
@@ -466,6 +558,9 @@ function renderMobileDayDetail(){
  mobileDayDetail.hidden=false;
  const dateObj=new Date(viewYear,viewMonth,selectedDate);
  detailDate.textContent=new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"long"}).format(dateObj);
+ const holiday=holidayFor(viewYear,viewMonth,selectedDate);
+ detailHoliday.hidden=!holiday;
+ detailHoliday.textContent=holiday?`${holiday.type} · ${holiday.name}`:"";
  detailRows.innerHTML="";
  let daily=people.map((person,index)=>({
   person,index,status:statusFor(viewYear,viewMonth,selectedDate,index)
