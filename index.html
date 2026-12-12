@@ -361,6 +361,74 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
  .legend span:nth-child(-n+3){display:none!important}
 }
 
+
+/* Paste a complete monthly roster and publish it to the shared calendar. */
+.schedule-import-btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:38px;padding:8px 13px;border:1px solid #d6e2f4;border-radius:999px;
+ background:#f7faff;color:#2455bb;font-size:12px;font-weight:850;cursor:pointer;
+ white-space:nowrap;box-shadow:0 2px 7px rgba(36,85,187,.05)
+}
+.schedule-import-btn:hover{background:#eaf1ff}
+.schedule-import-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.schedule-modal-backdrop{
+ position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+ padding:18px;background:rgba(13,24,40,.48);backdrop-filter:blur(5px)
+}
+.schedule-modal-backdrop[hidden]{display:none}
+.schedule-modal{
+ width:min(660px,100%);max-height:min(92vh,900px);overflow:auto;
+ padding:24px;border:1px solid #e2e8f0;border-radius:22px;background:#fff;
+ box-shadow:0 24px 80px rgba(12,25,44,.24)
+}
+.schedule-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.schedule-modal-kicker{font-size:10px;font-weight:900;letter-spacing:.13em;color:#3970db}
+.schedule-modal h2{margin:5px 0 0;color:#17263b;font-size:23px;letter-spacing:-.04em}
+.schedule-modal-close{
+ width:34px;height:34px;border:0;border-radius:50%;background:#f1f4f8;
+ color:#44536a;font-size:23px;line-height:1;cursor:pointer
+}
+.schedule-modal-copy{margin:12px 0 18px;color:#667085;font-size:13px;line-height:1.6}
+.schedule-field-label{display:block;margin:14px 0 7px;color:#344054;font-size:12px;font-weight:850}
+.schedule-modal textarea{
+ display:block;width:100%;min-height:220px;resize:vertical;padding:13px;
+ border:1px solid #d7dfeb;border-radius:12px;background:#fbfcfe;color:#243247;
+ font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none
+}
+.schedule-modal textarea:focus,.schedule-password:focus{border-color:#6b96e9;box-shadow:0 0 0 3px rgba(58,112,219,.12)}
+.schedule-modal-hint{margin-top:7px;color:#8791a0;font-size:11px;line-height:1.5}
+.schedule-preview{
+ margin-top:13px;padding:13px 14px;border:1px solid #dce8f8;border-radius:12px;
+ background:#f7faff;color:#34445b;font-size:12px;line-height:1.7;white-space:pre-line
+}
+.schedule-preview[hidden]{display:none}
+.schedule-password{
+ display:block;width:100%;height:43px;padding:0 12px;border:1px solid #d7dfeb;
+ border-radius:11px;background:#fff;color:#243247;font-size:13px;outline:none
+}
+.schedule-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.schedule-modal-actions button{
+ min-height:42px;padding:0 16px;border-radius:11px;font-size:12px;font-weight:850;cursor:pointer
+}
+.schedule-secondary-btn{border:1px solid #d7dfeb;background:#fff;color:#44536a}
+.schedule-primary-btn{border:0;background:#17263b;color:#fff}
+.schedule-primary-btn:disabled{background:#aeb8c6;cursor:not-allowed}
+.schedule-modal-status{min-height:18px;margin:10px 0 0;color:#667085;font-size:11px;line-height:1.5}
+.schedule-modal-status.error{color:#c03936}
+.schedule-modal-status.success{color:#24764b}
+@media(max-width:650px){
+ .schedule-import-btn{min-height:36px;padding:7px 11px;font-size:11px}
+ .schedule-modal-backdrop{align-items:flex-end;padding:0}
+ .schedule-modal{
+  width:100%;max-height:94dvh;padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius:22px 22px 0 0
+ }
+ .schedule-modal h2{font-size:20px}
+ .schedule-modal textarea{min-height:190px;font-size:11px}
+ .schedule-modal-actions{display:grid;grid-template-columns:1fr 1.3fr}
+ .schedule-modal-actions button{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -381,6 +449,10 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
     <div class="filters" id="filters">
       <button class="filter active" data-filter="all">전체 팀원</button>
     </div>
+    <button class="schedule-import-btn" id="openScheduleImport" type="button" aria-label="일정표 붙여넣기" title="일정표 붙여넣기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h-2a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1.5"/><path d="M8 11h8M8 15h8M8 19h5"/></svg>
+      <span>일정 업데이트</span>
+    </button>
     <div class="legend">
       <span><i class="swatch work"></i> Work</span>
       <span><i class="swatch training"></i> Training</span>
@@ -425,6 +497,29 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
   <div class="bottomline">
     <span>※ 팀원 이름을 선택하면 해당 월의 근무일수와 Excel 보고서를 확인할 수 있습니다.</span>
     <span>Work / Training / Nesting은 1일 8시간, OFF는 0시간으로 계산합니다.</span>
+  </div>
+  <div class="schedule-modal-backdrop" id="scheduleImportModal" hidden>
+    <section class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="scheduleImportTitle">
+      <div class="schedule-modal-head">
+        <div>
+          <div class="schedule-modal-kicker">KR MARKET · SCHEDULE</div>
+          <h2 id="scheduleImportTitle">일정표 업데이트</h2>
+        </div>
+        <button class="schedule-modal-close" id="closeScheduleImport" type="button" aria-label="닫기">×</button>
+      </div>
+      <p class="schedule-modal-copy">담당자가 보내준 마크다운 표 전체를 그대로 붙여넣어 주세요. 날짜와 팀원별 Work / OFF를 자동으로 읽어옵니다.</p>
+      <label class="schedule-field-label" for="schedulePaste">일정표</label>
+      <textarea id="schedulePaste" spellcheck="false" placeholder="| KR Market | ...&#10;| Name | Email | Role | 1/1/2027 | ...&#10;| Minjoo SUH | ... | BPOQA | Work | ..."></textarea>
+      <div class="schedule-modal-hint">표의 날짜가 한 달 전체인지, 팀원 5명과 근무일 합계가 맞는지 먼저 확인합니다.</div>
+      <div class="schedule-preview" id="schedulePreview" hidden></div>
+      <label class="schedule-field-label" for="schedulePassword">업데이트 비밀번호</label>
+      <input id="schedulePassword" class="schedule-password" type="password" autocomplete="current-password" placeholder="관리자 업데이트 비밀번호" />
+      <div class="schedule-modal-actions">
+        <button class="schedule-secondary-btn" id="previewSchedule" type="button">표 확인</button>
+        <button class="schedule-primary-btn" id="applySchedule" type="button" disabled>사이트에 반영</button>
+      </div>
+      <p class="schedule-modal-status" id="scheduleImportStatus" role="status" aria-live="polite"></p>
+    </section>
   </div>
 </main>
 
@@ -955,11 +1050,198 @@ calendar.addEventListener("wheel",e=>{
   setTimeout(()=>wheelLock=false,500);
  }
 },{passive:true});
+
+const scheduleImportModal=document.getElementById("scheduleImportModal");
+const schedulePaste=document.getElementById("schedulePaste");
+const schedulePassword=document.getElementById("schedulePassword");
+const schedulePreview=document.getElementById("schedulePreview");
+const scheduleImportStatus=document.getElementById("scheduleImportStatus");
+const previewScheduleButton=document.getElementById("previewSchedule");
+const applyScheduleButton=document.getElementById("applySchedule");
+let pendingSchedule=null;
+
+function cleanMarkdownCell(value){
+ let text=String(value||"").trim();
+ const mailLink=text.match(/^\[(.*?)\]\(mailto:[^)]+\)$/i);
+ if(mailLink)text=mailLink[1];
+ return text.replace(/\*\*/g,"").trim();
+}
+function normalizeScheduleKey(value){
+ return cleanMarkdownCell(value).toLowerCase().replace(/[^a-z0-9]/g,"");
+}
+function parseScheduleDate(value){
+ const match=cleanMarkdownCell(value).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ if(!match)return null;
+ return {month:Number(match[1]),day:Number(match[2]),year:Number(match[3])};
+}
+function parsePastedSchedule(source){
+ const rows=String(source||"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line.startsWith("|")).map(line=>{
+  const cells=line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(cleanMarkdownCell);
+  return cells;
+ }).filter(row=>row.length>1&&!row.every(cell=>/^:?-{3,}:?$/.test(cell)));
+ const headerIndex=rows.findIndex(row=>
+  row.some(cell=>cell.toLowerCase()==="name")&&
+  row.some(cell=>cell.toLowerCase()==="email")&&
+  row.some(cell=>cell.toLowerCase()==="role")&&
+  row.some(cell=>parseScheduleDate(cell))
+ );
+ if(headerIndex<0)throw new Error("Name / Email / Role과 날짜가 있는 표의 머리글을 찾지 못했습니다.");
+ const header=rows[headerIndex];
+ const nameCol=header.findIndex(cell=>cell.toLowerCase()==="name");
+ const emailCol=header.findIndex(cell=>cell.toLowerCase()==="email");
+ const totalCol=header.findIndex(cell=>/total/i.test(cell));
+ const dateColumns=header.map((cell,index)=>({index,date:parseScheduleDate(cell)})).filter(item=>item.date);
+ if(!dateColumns.length)throw new Error("날짜 열을 찾지 못했습니다.");
+ const firstDate=dateColumns[0].date;
+ const year=firstDate.year,month=firstDate.month;
+ if(month<1||month>12)throw new Error("월은 1~12 사이여야 합니다.");
+ const dayCount=new Date(year,month,0).getDate();
+ if(dateColumns.length!==dayCount)throw new Error(year+"년 "+month+"월의 날짜 "+dayCount+"개가 모두 있어야 합니다.");
+ const days=dateColumns.map(item=>item.date.day).sort((a,b)=>a-b);
+ if(days.some((day,index)=>day!==index+1)||dateColumns.some(item=>item.date.year!==year||item.date.month!==month)){
+  throw new Error("날짜 열은 같은 연도·월의 1일부터 말일까지 순서대로 있어야 합니다.");
+ }
+ const dataRows=rows.slice(headerIndex+1);
+ const members=people.map(person=>{
+  const nameKey=normalizeScheduleKey(person.name);
+  const emailKey=normalizeScheduleKey(person.email);
+  const row=dataRows.find(candidate=>
+   normalizeScheduleKey(candidate[nameCol])===nameKey||
+   normalizeScheduleKey(candidate[emailCol])===emailKey
+  );
+  if(!row)throw new Error(person.name+" 행을 찾지 못했습니다.");
+  const statuses=new Array(dayCount);
+  for(const item of dateColumns){
+   const raw=cleanMarkdownCell(row[item.index]||"");
+   const value=raw.toLowerCase();
+   let status=null;
+   if(value==="work")status="Work";
+   else if(value==="off")status="OFF";
+   else if(value==="training")status="Training";
+   else if(value==="nesting")status="Nesting";
+   else if(value!=="")throw new Error(person.name+" · "+item.date.day+"일: 알 수 없는 상태 '"+raw+"'입니다.");
+   statuses[item.date.day-1]=status;
+  }
+  const workdays=statuses.filter(status=>status!==null&&status!=="OFF").length;
+  const declaredText=totalCol>=0?cleanMarkdownCell(row[totalCol]||""):"";
+  if(declaredText&&/^\d+$/.test(declaredText)&&Number(declaredText)!==workdays){
+   throw new Error(person.name+"의 근무일 합계("+declaredText+")와 날짜별 일정("+workdays+")이 다릅니다.");
+  }
+  return {name:person.name,email:person.email,statuses,workdays};
+ });
+ return {year,month,members};
+}
+function openScheduleImport(){
+ scheduleImportModal.hidden=false;
+ scheduleImportStatus.textContent="";
+ scheduleImportStatus.className="schedule-modal-status";
+ schedulePaste.focus();
+}
+function closeScheduleImport(){
+ scheduleImportModal.hidden=true;
+}
+document.getElementById("openScheduleImport").addEventListener("click",openScheduleImport);
+document.getElementById("closeScheduleImport").addEventListener("click",closeScheduleImport);
+scheduleImportModal.addEventListener("click",event=>{
+ if(event.target===scheduleImportModal)closeScheduleImport();
+});
+schedulePaste.addEventListener("input",()=>{
+ pendingSchedule=null;
+ applyScheduleButton.disabled=true;
+ schedulePreview.hidden=true;
+ scheduleImportStatus.textContent="";
+ scheduleImportStatus.className="schedule-modal-status";
+});
+previewScheduleButton.addEventListener("click",()=>{
+ try{
+  pendingSchedule=parsePastedSchedule(schedulePaste.value);
+  const lines=[pendingSchedule.year+"년 "+pendingSchedule.month+"월 일정 · 팀원 5명"];
+  pendingSchedule.members.forEach(member=>{
+   const off=member.statuses.filter(status=>status==="OFF").length;
+   lines.push(member.name+"  "+member.workdays+"일 근무 / "+off+"일 OFF");
+  });
+  schedulePreview.textContent=lines.join("\n");
+  schedulePreview.hidden=false;
+  applyScheduleButton.disabled=false;
+  scheduleImportStatus.textContent="일정표를 정상적으로 읽었습니다. 비밀번호를 입력하고 사이트에 반영하세요.";
+  scheduleImportStatus.className="schedule-modal-status success";
+ }catch(error){
+  pendingSchedule=null;
+  schedulePreview.hidden=true;
+  applyScheduleButton.disabled=true;
+  scheduleImportStatus.textContent=error.message;
+  scheduleImportStatus.className="schedule-modal-status error";
+ }
+});
+applyScheduleButton.addEventListener("click",async()=>{
+ if(!pendingSchedule)return;
+ if(!schedulePassword.value){
+  scheduleImportStatus.textContent="업데이트 비밀번호를 입력해 주세요.";
+  scheduleImportStatus.className="schedule-modal-status error";
+  schedulePassword.focus();
+  return;
+ }
+ applyScheduleButton.disabled=true;
+ previewScheduleButton.disabled=true;
+ scheduleImportStatus.textContent="공유 일정에 저장하고 있습니다...";
+ scheduleImportStatus.className="schedule-modal-status";
+ try{
+  const response=await fetch("/api/update-schedule",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    password:schedulePassword.value,
+    year:pendingSchedule.year,
+    month:pendingSchedule.month,
+    members:pendingSchedule.members
+   })
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"일정을 저장하지 못했습니다.");
+  const key=String(pendingSchedule.year)+"-"+String(pendingSchedule.month).padStart(2,"0");
+  scheduleOverrides[key]={year:pendingSchedule.year,month:pendingSchedule.month,members:pendingSchedule.members,updatedAt:result.updatedAt};
+  rotationPlan=buildRotationPlan();
+  viewYear=pendingSchedule.year;
+  viewMonth=pendingSchedule.month-1;
+  selectedDate=null;
+  activeFilter="all";
+  mobileDayDetail.hidden=true;
+  render();
+  scheduleImportStatus.textContent=pendingSchedule.year+"년 "+pendingSchedule.month+"월 일정 반영 완료!";
+  scheduleImportStatus.className="schedule-modal-status success";
+  schedulePassword.value="";
+  setTimeout(closeScheduleImport,900);
+ }catch(error){
+  scheduleImportStatus.textContent=error.message;
+  scheduleImportStatus.className="schedule-modal-status error";
+  applyScheduleButton.disabled=false;
+ }finally{
+  previewScheduleButton.disabled=false;
+ }
+});
+async function loadSharedSchedules(){
+ try{
+  const response=await fetch("/api/schedule",{cache:"no-store"});
+  if(!response.ok)throw new Error("Shared schedule fetch failed");
+  const data=await response.json();
+  if(data&&typeof data==="object")scheduleOverrides=data;
+  rotationPlan=buildRotationPlan();
+  render();
+ }catch(error){
+  console.warn("Could not load shared schedules:",error);
+ }
+}
+
 document.addEventListener("keydown",e=>{
+ if(!scheduleImportModal.hidden){
+  if(e.key==="Escape")closeScheduleImport();
+  return;
+ }
  if(e.key==="ArrowLeft")moveMonth(-1);
  if(e.key==="ArrowRight")moveMonth(1);
 });
 render();
+loadSharedSchedules();
 </script>
 </body>
 </html>
