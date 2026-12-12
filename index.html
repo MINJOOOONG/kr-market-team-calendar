@@ -218,6 +218,16 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
  .status{font-size:8.4px;letter-spacing:-.045em}
  .month-label{font-size:21px}
 }
+a.rotation-link{border:1px solid #d5e2f8;background:#f7faff;color:#2455bb;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}
+a.rotation-link:hover{background:#e8f0ff}
+.day-number{flex:0 0 auto}
+.rotation-tag{display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:72%;min-width:0;color:#2455bb;font-size:8px;font-weight:800;line-height:1.05;letter-spacing:-.045em}
+.rotation-tag span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:650px){
+ .day.has-rotation .day-head{justify-content:space-between;align-items:center;padding:0 1px}
+ .rotation-tag{font-size:7px;max-width:58%}
+ a.rotation-link{min-height:39px;display:inline-flex;align-items:center}
+}
 
 </style>
 </head>
@@ -244,6 +254,7 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
       <span><i class="swatch training"></i> Training</span>
       <span><i class="swatch nesting"></i> Nesting</span>
       <span><i class="swatch off"></i> OFF</span>
+      <a class="rotation-link" href="rotation.html">청소</a>
     </div>
   </section>
 
@@ -284,37 +295,8 @@ button.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
   </div>
 </main>
 
+<script src="roster.js"></script>
 <script>
-const people=[
- {name:"Minjoo SUH",short:"Minjoo",role:"BPOQA",email:"minjoo.suh@aithoth.com"},
- {name:"Jisun YOO",short:"Jisun",role:"BPOQA",email:"ji-seon.yoo@aithoth.com"},
- {name:"Yun-seon PAK",short:"Yun-seon",role:"Labeler",email:"yun-seon.pak@aithoth.com"},
- {name:"Min-jeong KIM",short:"Min-jeong",role:"Labeler",email:"min-jeong.kim@aithoth.com"},
- {name:"Yoon-joo KWAK",short:"Yoon-joo",role:"Labeler",email:"yoon-joo.kwak@aithoth.com"}
-];
-
-// November 2026 schedule transcribed from the supplied KR Market roster.
-// Training and Nesting are shown separately; monthly QA workdays count "Work" only.
-const novemberCommonOff=[1,7,8,14,15,21,22];
-const novemberTraining=[2,3,4,5,6,16,17,18,19,20];
-const novemberNesting=[9,10,11,12,13];
-const novemberLateStatus=[
- {off:[26,27],work:[23,24,25,28,29,30]}, // Minjoo SUH
- {off:[28,29],work:[23,24,25,26,27,30]}, // Jisun YOO
- {off:[26,27],work:[23,24,25,28,29,30]}, // Yun-seon PAK
- {off:[28,29],work:[23,24,25,26,27,30]}, // Min-jeong KIM
- {off:[24,25],work:[23,26,27,28,29,30]}  // Yoon-joo KWAK
-];
-
-// Updated December 2026 roster supplied in the latest message.
-const decemberOff=[
- [3,4,10,11,18,19,24,25,31],       // Minjoo SUH: 22 workdays
- [1,6,12,13,17,20,26,27],          // Jisun YOO: 23 workdays
- [3,5,10,11,17,18,24,25,31],       // Yun-seon PAK: 22 workdays
- [4,6,12,13,19,20,26,27],         // Min-jeong KIM: 23 workdays
- [1,2,8,9,15,16,22,23,28]          // Yoon-joo KWAK: 22 workdays
-];
-
 const monthLabel=document.getElementById("monthLabel");
 const filters=document.getElementById("filters");
 const daysEl=document.getElementById("days");
@@ -342,21 +324,6 @@ downloadButton.addEventListener("click",downloadExcel);
 
 function monthTitle(year,month){
  return new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric"}).format(new Date(year,month,1)).toUpperCase();
-}
-function statusFor(year,month,date,index){
- if(year===2026&&month===10){
-  if(novemberCommonOff.includes(date))return "OFF";
-  if(novemberTraining.includes(date))return "Training";
-  if(novemberNesting.includes(date))return "Nesting";
-  const late=novemberLateStatus[index];
-  if(late.off.includes(date))return "OFF";
-  if(late.work.includes(date))return "Work";
-  return null;
- }
- if(year===2026&&month===11){
-  return decemberOff[index].includes(date)?"OFF":"Work";
- }
- return null; // Months without a supplied roster stay empty.
 }
 function statusClass(status){
  if(status==="OFF")return "off";
@@ -419,10 +386,23 @@ function render(){
   const today=new Date(); if(today.getFullYear()===viewYear&&today.getMonth()===viewMonth&&today.getDate()===date)cell.classList.add("is-today");
   const head=document.createElement("div");head.className="day-head";
   head.innerHTML=`<span class="day-number">${date}</span>`;
+  const rotation=rotationPlan.byDate.get(rotationKey(viewYear,viewMonth,date));
+  if(rotation){
+   cell.classList.add("has-rotation");
+   const tag=document.createElement("span");
+   tag.className="rotation-tag";
+   tag.title=`청소 ${rotation.round+1}: ${rotation.first} · ${rotation.second}`;
+   const firstName=document.createElement("span");firstName.textContent=rotation.first;
+   const secondName=document.createElement("span");secondName.textContent=rotation.second;
+   tag.append(firstName,secondName);
+   head.appendChild(tag);
+  }
   cell.appendChild(head);
   cell.setAttribute("role","button");
   cell.setAttribute("tabindex","0");
-  cell.setAttribute("aria-label",`${viewMonth+1}월 ${date}일 근무 현황 보기`);
+  cell.setAttribute("aria-label",rotation
+   ? `${viewMonth+1}월 ${date}일 근무 현황 보기, 청소 ${rotation.first} ${rotation.second}`
+   : `${viewMonth+1}월 ${date}일 근무 현황 보기`);
   cell.addEventListener("click",()=>selectDate(date));
   cell.addEventListener("keydown",event=>{
    if(event.key==="Enter"||event.key===" "){event.preventDefault();selectDate(date);}
@@ -502,7 +482,10 @@ function renderMobileDayDetail(){
  }
  const offCount=daily.filter(item=>item.status==="OFF").length;
  const workCount=daily.length-offCount;
- detailSummary.textContent=`근무 ${workCount}명 · 휴무 ${offCount}명`;
+ const rotation=rotationPlan.byDate.get(rotationKey(viewYear,viewMonth,selectedDate));
+ detailSummary.textContent=rotation
+  ? `근무 ${workCount}명 · 휴무 ${offCount}명 · 청소 ${rotation.first} · ${rotation.second}`
+  : `근무 ${workCount}명 · 휴무 ${offCount}명`;
  daily.forEach(({person,index,status})=>{
   const row=document.createElement("div");
   row.className="detail-row";
