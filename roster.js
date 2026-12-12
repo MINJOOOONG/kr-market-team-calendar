@@ -97,13 +97,14 @@ const fixedHolidayNames={
 function holidayFor(year,month,date){
  const monthText=String(month+1).padStart(2,"0");
  const dayText=String(date).padStart(2,"0");
- const key=\${year}-\${monthText}-\${dayText};
+ const key=String(year)+"-"+monthText+"-"+dayText;
  if(legalHolidays[key])return legalHolidays[key];
- const fixedName=fixedHolidayNames[\${monthText}-\${dayText}];
+ const fixedName=fixedHolidayNames[monthText+"-"+dayText];
  return year>=2026&&fixedName?{name:fixedName,type:"법정공휴일"}:null;
 }
 function statusFor(year,month,date,index){
- const sharedMonth=scheduleOverrides[\${year}-\${String(month+1).padStart(2,"0")}];
+ const sharedKey=String(year)+"-"+String(month+1).padStart(2,"0");
+ const sharedMonth=scheduleOverrides[sharedKey];
  const sharedStatuses=sharedMonth&&sharedMonth.members&&sharedMonth.members[index]&&sharedMonth.members[index].statuses;
  if(Array.isArray(sharedStatuses))return sharedStatuses[date-1]??null;
  if(year===2026&&month===10){
