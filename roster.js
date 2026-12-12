@@ -28,13 +28,13 @@ const decemberOff=[
  [1,2,8,9,15,16,22,23,28]          // Yoon-joo KWAK: 22 workdays
 ];
 
-// January 2027 roster. Each person works 22 of 31 days.
+// Updated January 2027 roster supplied by the KR Market team.
 const januaryOff=[
- [1,7,8,14,15,21,22,28,29],        // Minjoo SUH
- [2,3,9,10,16,17,23,24,30],        // Jisun YOO
- [1,7,8,14,15,21,22,28,29],        // Yun-seon PAK
- [2,4,9,11,12,18,19,25,26],        // Min-jeong KIM
- [3,5,10,16,17,23,24,30,31]        // Yoon-joo KWAK
+ [7,8,14,15,21,22,28,29],          // Minjoo SUH: 23 workdays
+ [1,3,9,10,16,17,23,24,30],        // Jisun YOO: 22 workdays
+ [6,7,13,14,20,21,27,28],          // Yun-seon PAK: 23 workdays
+ [1,2,8,9,15,16,22,23,29],         // Min-jeong KIM: 22 workdays
+ [4,5,11,12,18,19,25,26]           // Yoon-joo KWAK: 23 workdays
 ];
 
 // Korean public holidays shown on the team calendar. These labels do not alter work/off assignments.
